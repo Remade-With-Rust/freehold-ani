@@ -244,8 +244,13 @@ dependencies = [
 name = "anicraft-audio"
 version = "0.2.0"
 dependencies = [
- "lewton",
  "nanomp3",
+ "rff-codec",
+ "rff-codec-vorbis",
+ "rff-core",
+ "rff-format",
+ "rff-format-ogg",
+ "rusty_mp3",
 ]
 
 [[package]]
@@ -267,7 +272,8 @@ dependencies = [
  "anicraft-actions",
  "anicraft-audio",
  "anicraft-geom",
- "png 0.17.16",
+ "rusty_jpeg",
+ "rusty_png",
  "serde",
  "serde_json",
  "zune-jpeg",
@@ -284,10 +290,10 @@ dependencies = [
  "anicraft-svg",
  "anicraft-text",
  "anicraft-xfl",
- "gif",
  "miniz_oxide 0.8.9",
- "png 0.17.16",
  "rayon",
+ "rusty_gif",
+ "rusty_png",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -338,8 +344,8 @@ dependencies = [
  "anicraft-doc",
  "anicraft-geom",
  "boa_engine",
- "png 0.17.16",
  "rayon",
+ "rusty_png",
  "serde_json",
  "thiserror 2.0.21",
 ]
@@ -374,7 +380,7 @@ dependencies = [
  "anicraft-text",
  "anicraft-xml",
  "miniz_oxide 0.8.9",
- "png 0.17.16",
+ "rusty_png",
  "thiserror 2.0.21",
 ]
 
@@ -830,12 +836,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "byteorder"
-version = "1.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b"
-
-[[package]]
 name = "byteorder-lite"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -964,12 +964,6 @@ checksum = "2ec7c5eb7a16992b1904d76c517d170ab353b0e0b3d5a0c81a8a0cd1037893cf"
 dependencies = [
  "bytemuck",
 ]
-
-[[package]]
-name = "color_quant"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3d7b894f5411737b7867f4827955924d7c254fc9f4d91a6aad6b097804b1018b"
 
 [[package]]
 name = "combine"
@@ -1733,16 +1727,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "gif"
-version = "0.14.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ee8cfcc411d9adbbaba82fb72661cc1bcca13e8bba98b364e62b2dba8f960159"
-dependencies = [
- "color_quant",
- "weezl",
-]
-
-[[package]]
 name = "gl_generator"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2040,7 +2024,7 @@ dependencies = [
  "byteorder-lite",
  "moxcms",
  "num-traits",
- "png 0.18.1",
+ "png",
  "tiff",
 ]
 
@@ -2200,17 +2184,6 @@ name = "leb128fmt"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "09edd9e8b54e49e587e4f6295a7d29c3ea94d469cb40ab8ca70b288248a81db2"
-
-[[package]]
-name = "lewton"
-version = "0.10.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "777b48df9aaab155475a83a7df3070395ea1ac6902f5cd062b8f2b028075c030"
-dependencies = [
- "byteorder",
- "ogg",
- "tinyvec",
-]
 
 [[package]]
 name = "libc"
@@ -2901,15 +2874,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ogg"
-version = "0.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6951b4e8bf21c8193da321bcce9c9dd2e13c858fe078bf9054a288b419ae5d6e"
-dependencies = [
- "byteorder",
-]
-
-[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3095,19 +3059,6 @@ name = "plain"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
-
-[[package]]
-name = "png"
-version = "0.17.16"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "82151a2fc869e011c153adc57cf2789ccb8d9906ce52c0b39a6b5697749d7526"
-dependencies = [
- "bitflags 1.3.2",
- "crc32fast",
- "fdeflate",
- "flate2",
- "miniz_oxide 0.8.9",
-]
 
 [[package]]
 name = "png"
@@ -3423,6 +3374,54 @@ dependencies = [
 ]
 
 [[package]]
+name = "rff-codec"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "90a025d6308ae359dc917da23bc94b50123f949a96871fbbbc7f96fd9734caee"
+dependencies = [
+ "rff-core",
+]
+
+[[package]]
+name = "rff-codec-vorbis"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "31f59e2b4fd6d68432be5111a54819d242e541ef321dcf4e5eeee725de2d6177"
+dependencies = [
+ "rff-codec",
+ "rff-core",
+ "rusty_vorbis",
+]
+
+[[package]]
+name = "rff-core"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee7ff98d65b493b650bd127beb4ab0476eb495b5a50e737952e050ccac6d07ef"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rff-format"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b3136c081ddf5bdb1a263f06fcc99756f93c51307d0da2c096f784d9322a3fcf"
+dependencies = [
+ "rff-core",
+]
+
+[[package]]
+name = "rff-format-ogg"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f73b8ffb067123ab424368e96e5235f902335776654a97f954b29b7d6e931aec"
+dependencies = [
+ "rff-core",
+ "rff-format",
+]
+
+[[package]]
 name = "rustc-hash"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3496,6 +3495,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "rusty_gif"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "393cffe2139880b3c292734369304553fcb7ebcf0621d3af43f99278fd549a29"
+dependencies = [
+ "weezl",
+]
+
+[[package]]
+name = "rusty_jpeg"
+version = "0.4.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "be28d8bd3e654c084ad60a03c34ef75678f06f8b8594680a8f8bbc525a1d3383"
+
+[[package]]
 name = "rusty_json_turbo"
 version = "0.3.2"
 source = "git+https://github.com/Remade-With-Rust/rusty_json_turbo?rev=fedea2aa8025f4d7fd4eb02ea6041fbbee4d4d34#fedea2aa8025f4d7fd4eb02ea6041fbbee4d4d34"
@@ -3512,6 +3526,32 @@ dependencies = [
 name = "rusty_json_turbo-accel"
 version = "0.3.2"
 source = "git+https://github.com/Remade-With-Rust/rusty_json_turbo?rev=fedea2aa8025f4d7fd4eb02ea6041fbbee4d4d34#fedea2aa8025f4d7fd4eb02ea6041fbbee4d4d34"
+
+[[package]]
+name = "rusty_mp3"
+version = "1.0.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eda7c6c82285d2bc3f1e6aded40ca6f7572fe9eec77f18fb10efc1d03aed3877"
+
+[[package]]
+name = "rusty_png"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9a05ed49d4601aea04f4e5ecbd0d04eb0e73f7c31ada849e7bf9e7b37eb23c05"
+dependencies = [
+ "bitflags 1.3.2",
+ "crc32fast",
+ "fdeflate",
+ "flate2",
+ "miniz_oxide 0.8.9",
+ "simd-adler32",
+]
+
+[[package]]
+name = "rusty_vorbis"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "99b79a70d038e0cecf397375b4320258c77d037c64c2b538d64a1d27f1b3e8bc"
 
 [[package]]
 name = "ryu-js"

@@ -519,9 +519,9 @@ fn bitmaps_and_sounds_are_embedded_once() {
     let mut doc = Document::default();
     let png = {
         let mut out = Vec::new();
-        let mut enc = png::Encoder::new(&mut out, 1, 1);
-        enc.set_color(png::ColorType::Rgba);
-        enc.set_depth(png::BitDepth::Eight);
+        let mut enc = rusty_png::Encoder::new(&mut out, 1, 1);
+        enc.set_color(rusty_png::ColorType::Rgba);
+        enc.set_depth(rusty_png::BitDepth::Eight);
         enc.write_header().unwrap().write_image_data(&[255, 0, 0, 255]).unwrap();
         out
     };

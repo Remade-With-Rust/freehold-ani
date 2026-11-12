@@ -281,9 +281,9 @@ fn big_fla() -> (Vec<u8>, usize) {
         let pixels: Vec<u8> = (0..w * h * 4).map(|_| rng.next() as u8).collect();
         let mut png = Vec::new();
         {
-            let mut enc = png::Encoder::new(&mut png, w, h);
-            enc.set_color(png::ColorType::Rgba);
-            enc.set_compression(png::Compression::Fast);
+            let mut enc = rusty_png::Encoder::new(&mut png, w, h);
+            enc.set_color(rusty_png::ColorType::Rgba);
+            enc.set_compression(rusty_png::Compression::Fast);
             let mut wr = enc.write_header().unwrap();
             wr.write_image_data(&pixels).unwrap();
         }

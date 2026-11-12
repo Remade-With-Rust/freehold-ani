@@ -249,9 +249,9 @@ fn shape_tweens_come_across_as_shape_tweens() {
 fn png_2x1() -> Vec<u8> {
     let mut out = Vec::new();
     {
-        let mut enc = png::Encoder::new(&mut out, 2, 1);
-        enc.set_color(png::ColorType::Rgba);
-        enc.set_depth(png::BitDepth::Eight);
+        let mut enc = rusty_png::Encoder::new(&mut out, 2, 1);
+        enc.set_color(rusty_png::ColorType::Rgba);
+        enc.set_depth(rusty_png::BitDepth::Eight);
         let mut wr = enc.write_header().unwrap();
         wr.write_image_data(&[255, 0, 0, 255, 0, 0, 255, 255]).unwrap();
     }

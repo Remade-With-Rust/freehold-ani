@@ -8,9 +8,17 @@ publish.workspace = true
 repository.workspace = true
 
 [dependencies]
-# Ogg Vorbis decoding, pure Rust (MIT OR Apache-2.0; its `ogg` reader is BSD-3-Clause).
-lewton = { version = "0.10", default-features = false, features = ["ogg"] }
-# MP3 decoding, pure Rust port of minimp3 (MIT OR Apache-2.0). No SIMD helper crates.
+# Remade With Rust audio decoders (pure Rust, MIT OR Apache-2.0): MP3 Layer III (rusty_mp3), and
+# Ogg Vorbis (rusty_vorbis, through rff-codec-vorbis, the pages read by rff-format-ogg). The rff-*
+# crates move together, at the versions SoundCraft's and DeckCraft's house branches pin.
+rusty_mp3 = "1.0.5"
+rff-core = "0.4.3"
+rff-codec = "0.4.3"
+rff-codec-vorbis = "0.4.3"
+rff-format = "0.4.3"
+rff-format-ogg = "0.4.3"
+# MP3 layers I and II (no house decoder yet), and MP3 files that don't start with a Layer III
+# frame: pure Rust port of minimp3 (MIT OR Apache-2.0). No SIMD helper crates.
 nanomp3 = { version = "0.2", default-features = false, features = ["std", "layer12"] }
 
 [lints]

@@ -368,8 +368,8 @@ fn animated_gif_export() {
     let bytes = std::fs::read(&path).unwrap();
     assert_eq!(&bytes[..6], b"GIF89a");
     // decode: 48 frames, 160×90, total delay ≈ 2 s at 24 fps
-    let mut opts = gif::DecodeOptions::new();
-    opts.set_color_output(gif::ColorOutput::Indexed);
+    let mut opts = rusty_gif::DecodeOptions::new();
+    opts.set_color_output(rusty_gif::ColorOutput::Indexed);
     let mut dec = opts.read_info(std::fs::File::open(&path).unwrap()).unwrap();
     assert_eq!((dec.width(), dec.height()), (160, 90));
     let (mut n, mut total) = (0, 0u32);
@@ -1748,7 +1748,7 @@ fn sprite_sheet_export_lays_frames_in_a_grid_with_a_frame_map() {
     let total: u64 = frames.values().map(|f| f["duration"].as_u64().unwrap()).sum();
     assert!((200..=220).contains(&total), "5 frames at 24 fps ≈ 208 ms: {total}");
     // The PNG is that size, transparent between frames, and each cell matches a plain render.
-    let dec = png::Decoder::new(std::io::Cursor::new(std::fs::read(&sheet).unwrap()));
+    let dec = rusty_png::Decoder::new(std::io::Cursor::new(std::fs::read(&sheet).unwrap()));
     let mut r = dec.read_info().unwrap();
     let mut buf = vec![0; r.output_buffer_size()];
     let info = r.next_frame(&mut buf).unwrap();

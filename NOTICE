@@ -27,6 +27,9 @@ Official builds also embed, from the shared craft-fonts build input (CRAFT_FONTS
   Inter Regular and JetBrains Mono Regular: SIL Open Font License 1.1. Their licence texts ship
   with the package as OFL-Inter.txt and OFL-JetBrainsMono.txt.
 
+JPEGs are read with the rusty_jpeg crate (Remade With Rust; (MIT OR Apache-2.0) AND the IJG
+License): this software is based in part on the work of the Independent JPEG Group.
+
 Rust crates (about 420 across all platforms) are permissively licensed (MIT, Apache-2.0, BSD,
 ISC, Zlib, BSL-1.0, Unicode-3.0, Unlicense, 0BSD). Where a crate offers a copyleft alternative,
 AniCraft uses it under its permissive licence. Binary releases ship the full licence texts of

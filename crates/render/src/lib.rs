@@ -94,9 +94,9 @@ impl Pixmap {
 pub fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, RenderError> {
     let mut buf = Vec::new();
     {
-        let mut enc = png::Encoder::new(&mut buf, width, height);
-        enc.set_color(png::ColorType::Rgba);
-        enc.set_depth(png::BitDepth::Eight);
+        let mut enc = rusty_png::Encoder::new(&mut buf, width, height);
+        enc.set_color(rusty_png::ColorType::Rgba);
+        enc.set_depth(rusty_png::BitDepth::Eight);
         let mut w = enc.write_header().map_err(|e| RenderError::Png(e.to_string()))?;
         w.write_image_data(rgba).map_err(|e| RenderError::Png(e.to_string()))?;
     }

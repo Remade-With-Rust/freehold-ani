@@ -89,8 +89,8 @@ impl Bitmap {
 
 /// Decodes PNG data to straight RGBA8, whatever its colour type and bit depth.
 pub fn decode_png(data: &[u8]) -> Option<Pixels> {
-    let mut dec = png::Decoder::new(std::io::Cursor::new(data));
-    dec.set_transformations(png::Transformations::normalize_to_color8());
+    let mut dec = rusty_png::Decoder::new(std::io::Cursor::new(data));
+    dec.set_transformations(rusty_png::Transformations::normalize_to_color8());
     let mut reader = dec.read_info().ok()?;
     let (w, h) = reader.info().size();
     if w == 0 || h == 0 || w > MAX_BITMAP_EDGE || h > MAX_BITMAP_EDGE {
@@ -100,11 +100,11 @@ pub fn decode_png(data: &[u8]) -> Option<Pixels> {
     let info = reader.next_frame(&mut buf).ok()?;
     let n = (w * h) as usize;
     let rgba: Vec<u8> = match info.color_type {
-        png::ColorType::Rgba => buf.get(..n * 4)?.to_vec(),
-        png::ColorType::Rgb => buf.get(..n * 3)?.as_chunks::<3>().0.iter().flat_map(|p| [p[0], p[1], p[2], 255]).collect(),
-        png::ColorType::GrayscaleAlpha => buf.get(..n * 2)?.as_chunks::<2>().0.iter().flat_map(|p| [p[0], p[0], p[0], p[1]]).collect(),
-        png::ColorType::Grayscale => buf.get(..n)?.iter().flat_map(|&g| [g, g, g, 255]).collect(),
-        png::ColorType::Indexed => return None, // expanded by normalize_to_color8
+        rusty_png::ColorType::Rgba => buf.get(..n * 4)?.to_vec(),
+        rusty_png::ColorType::Rgb => buf.get(..n * 3)?.as_chunks::<3>().0.iter().flat_map(|p| [p[0], p[1], p[2], 255]).collect(),
+        rusty_png::ColorType::GrayscaleAlpha => buf.get(..n * 2)?.as_chunks::<2>().0.iter().flat_map(|p| [p[0], p[0], p[0], p[1]]).collect(),
+        rusty_png::ColorType::Grayscale => buf.get(..n)?.iter().flat_map(|&g| [g, g, g, 255]).collect(),
+        rusty_png::ColorType::Indexed => return None, // expanded by normalize_to_color8
     };
     Some(Pixels { width: w, height: h, rgba })
 }
@@ -140,25 +140,92 @@ pub fn image_to_png(data: Vec<u8>) -> Result<Vec<u8>, ImageError> {
     if !data.starts_with(&[0xff, 0xd8, 0xff]) {
         return Err(ImageError::UnknownFormat);
     }
-    use zune_jpeg::zune_core::{bytestream::ZCursor, colorspace::ColorSpace, options::DecoderOptions};
-    let opts = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::RGBA);
-    let mut dec = zune_jpeg::JpegDecoder::new_with_options(ZCursor::new(&data), opts);
-    let rgba = dec.decode().map_err(|_| ImageError::Unreadable)?;
-    let (w, h) = dec.dimensions().ok_or(ImageError::Unreadable)?;
-    let (w, h) = (u32::try_from(w).map_err(|_| ImageError::BadSize)?, u32::try_from(h).map_err(|_| ImageError::BadSize)?);
+    let (rgba, w, h) = match jpeg_rgba(&data) {
+        Ok(d) => d,
+        // Damaged entropy-coded data, which rusty_jpeg refuses and zune-jpeg conceals: zune-jpeg,
+        // so such a file opens as it did before.
+        Err(e) if damaged_jpeg(&e) => zune_rgba(&data)?,
+        Err(_) => return Err(ImageError::Unreadable),
+    };
     if w == 0 || h == 0 || w > MAX_BITMAP_EDGE || h > MAX_BITMAP_EDGE || rgba.len() != w as usize * h as usize * 4 {
         return Err(ImageError::BadSize);
     }
     encode_png(w, h, &rgba).ok_or(ImageError::Unreadable)
 }
 
+/// A JPEG decoded by `rusty_jpeg` (Remade With Rust) to straight RGBA8, as zune-jpeg gave it:
+/// grey spread to RGB, CMYK converted without a profile. Retried with an end-of-image marker added
+/// when it is cut short (often only that marker is missing), as zune-jpeg read such files.
+fn jpeg_rgba(data: &[u8]) -> Result<(Vec<u8>, u32, u32), rusty_jpeg::decode::Error> {
+    use rusty_jpeg::decode::{Decoder, Error, PixelFormat};
+    let run = |bytes: &[u8]| -> Result<(Vec<u8>, u32, u32), Error> {
+        let mut dec = Decoder::new(bytes);
+        dec.read_info()?;
+        let px = dec.decode()?;
+        let info = dec.info().ok_or_else(|| Error::Format("JPEG without a frame".into()))?;
+        let rgba: Vec<u8> = match info.pixel_format {
+            PixelFormat::L8 => px.iter().flat_map(|&g| [g, g, g, 255]).collect(),
+            PixelFormat::L16 => px
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .flat_map(|&c| {
+                    let g = (u16::from_ne_bytes(c) >> 8) as u8;
+                    [g, g, g, 255]
+                })
+                .collect(),
+            PixelFormat::RGB24 => px.as_chunks::<3>().0.iter().flat_map(|&[r, g, b]| [r, g, b, 255]).collect(),
+            PixelFormat::CMYK32 => px
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .flat_map(|&[c, m, y, k]| {
+                    let k = 255 - u32::from(k);
+                    let f = |ink: u8| ((255 - u32::from(ink)) * k / 255) as u8;
+                    [f(c), f(m), f(y), 255]
+                })
+                .collect(),
+        };
+        Ok((rgba, u32::from(info.width), u32::from(info.height)))
+    };
+    match run(data) {
+        Err(Error::UnexpectedEof) => {
+            let mut padded = Vec::with_capacity(data.len() + 2);
+            padded.extend_from_slice(data);
+            padded.extend_from_slice(&[0xFF, 0xD9]);
+            run(&padded)
+        }
+        other => other,
+    }
+}
+
+/// Whether rusty_jpeg gave up on damaged data that zune-jpeg conceals: a bad Huffman code in the
+/// entropy-coded data, or data that ends before the picture does.
+fn damaged_jpeg(e: &rusty_jpeg::decode::Error) -> bool {
+    match e {
+        rusty_jpeg::decode::Error::UnexpectedEof => true,
+        rusty_jpeg::decode::Error::Format(m) => m == "failed to decode huffman code",
+        _ => false,
+    }
+}
+
+/// A damaged JPEG through zune-jpeg, as upstream AniCraft decodes every JPEG.
+fn zune_rgba(data: &[u8]) -> Result<(Vec<u8>, u32, u32), ImageError> {
+    use zune_jpeg::zune_core::{bytestream::ZCursor, colorspace::ColorSpace, options::DecoderOptions};
+    let opts = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::RGBA);
+    let mut dec = zune_jpeg::JpegDecoder::new_with_options(ZCursor::new(data), opts);
+    let rgba = dec.decode().map_err(|_| ImageError::Unreadable)?;
+    let (w, h) = dec.dimensions().ok_or(ImageError::Unreadable)?;
+    Ok((rgba, u32::try_from(w).map_err(|_| ImageError::BadSize)?, u32::try_from(h).map_err(|_| ImageError::BadSize)?))
+}
+
 /// Straight RGBA8 pixels as PNG.
 fn encode_png(w: u32, h: u32, rgba: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     {
-        let mut enc = png::Encoder::new(&mut out, w, h);
-        enc.set_color(png::ColorType::Rgba);
-        enc.set_depth(png::BitDepth::Eight);
+        let mut enc = rusty_png::Encoder::new(&mut out, w, h);
+        enc.set_color(rusty_png::ColorType::Rgba);
+        enc.set_depth(rusty_png::BitDepth::Eight);
         let mut wr = enc.write_header().ok()?;
         wr.write_image_data(rgba).ok()?;
     }
@@ -231,9 +298,9 @@ mod tests {
     fn png_of(w: u32, h: u32, rgba: &[u8]) -> Vec<u8> {
         let mut out = Vec::new();
         {
-            let mut enc = png::Encoder::new(&mut out, w, h);
-            enc.set_color(png::ColorType::Rgba);
-            enc.set_depth(png::BitDepth::Eight);
+            let mut enc = rusty_png::Encoder::new(&mut out, w, h);
+            enc.set_color(rusty_png::ColorType::Rgba);
+            enc.set_depth(rusty_png::BitDepth::Eight);
             let mut wr = enc.write_header().unwrap();
             wr.write_image_data(rgba).unwrap();
         }

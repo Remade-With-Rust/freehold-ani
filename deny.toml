@@ -24,6 +24,12 @@ allow = [
 ]
 confidence-threshold = 0.93
 
+# rusty_jpeg (Remade With Rust) is "(MIT OR Apache-2.0) AND IJG": the IJG licence asks for an
+# attribution line, which is in NOTICE. Allowed for that crate only.
+[[licenses.exceptions]]
+crate = "rusty_jpeg"
+allow = ["IJG"]
+
 # Font licenses are allowed only for the crate that embeds egui's default UI fonts.
 [[licenses.exceptions]]
 crate = "epaint_default_fonts"

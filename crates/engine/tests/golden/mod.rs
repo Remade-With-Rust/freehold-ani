@@ -34,10 +34,10 @@ fn out_dir() -> PathBuf {
 }
 
 fn decode(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), String> {
-    let mut reader = png::Decoder::new(bytes).read_info().map_err(|e| e.to_string())?;
+    let mut reader = rusty_png::Decoder::new(bytes).read_info().map_err(|e| e.to_string())?;
     let mut buf = vec![0; reader.output_buffer_size()];
     let info = reader.next_frame(&mut buf).map_err(|e| e.to_string())?;
-    if info.color_type != png::ColorType::Rgba || info.bit_depth != png::BitDepth::Eight {
+    if info.color_type != rusty_png::ColorType::Rgba || info.bit_depth != rusty_png::BitDepth::Eight {
         return Err(format!("expected 8-bit RGBA, found {:?} {:?}", info.color_type, info.bit_depth));
     }
     buf.truncate(info.buffer_size());

@@ -41,10 +41,15 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 rayon = "1"
-png = "0.17"
+# Remade With Rust codecs (pure Rust, MIT OR Apache-2.0): rusty_png has image-png 0.17's API,
+# rusty_gif gif 0.14's (its quantizer is new, so GIF export bytes change).
+rusty_png = "0.3.2"
 # JPEG decoding for imported images (already in the tree; MIT OR Apache-2.0 OR Zlib).
 zune-jpeg = { version = "0.5", default-features = false }
-gif = "0.14"
+# rusty_jpeg is jpeg-decoder + jpeg-encoder in one crate, (MIT OR Apache-2.0) AND IJG: NOTICE carries
+# the IJG acknowledgement. zune-jpeg stays only for JPEGs with damaged data, which rusty_jpeg refuses.
+rusty_jpeg = "0.4.7"
+rusty_gif = "0.1.2"
 # wgpu is the primary renderer; glow (OpenGL) is the fallback for GPUs/VMs where wgpu fails.
 # Default features off: we skip `links` (opening web links pulls in url/idna/ICU Unicode
 # tables we don't use) and the web-only screen-reader shim. Same set as PhotoCraft, plus glow.

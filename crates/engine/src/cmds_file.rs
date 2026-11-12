@@ -724,22 +724,22 @@ fn export_gif(s: &mut Session, p: &Value) -> Result<Value> {
     // Render and colour-quantize frames in parallel; encode in order.
     let doc = &s.doc;
     let delays = gif_delays(n as usize, doc.stage.fps);
-    let frames: Vec<gif::Frame<'static>> = (from..to.saturating_add(1))
+    let frames: Vec<rusty_gif::Frame<'static>> = (from..to.saturating_add(1))
         .into_par_iter()
         .zip(delays.into_par_iter())
         .map(|(f, delay)| {
             let (pm, _) = render(&anicraft_doc::evaluate(doc, f), &view)?;
             let mut rgba = pm.to_rgba8();
-            let mut frame = gif::Frame::from_rgba_speed(w, h, &mut rgba, 10);
+            let mut frame = rusty_gif::Frame::from_rgba_speed(w, h, &mut rgba, 10);
             frame.delay = delay;
             Ok(frame)
         })
         .collect::<Result<Vec<_>>>()?;
     let mut bytes = Vec::new();
     {
-        let mut enc = gif::Encoder::new(&mut bytes, w, h, &[]).map_err(|e| EngineError::Format(e.to_string()))?;
+        let mut enc = rusty_gif::Encoder::new(&mut bytes, w, h, &[]).map_err(|e| EngineError::Format(e.to_string()))?;
         if looping {
-            enc.set_repeat(gif::Repeat::Infinite).map_err(|e| EngineError::Format(e.to_string()))?;
+            enc.set_repeat(rusty_gif::Repeat::Infinite).map_err(|e| EngineError::Format(e.to_string()))?;
         }
         for fr in &frames {
             enc.write_frame(fr).map_err(|e| EngineError::Format(e.to_string()))?;
