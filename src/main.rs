@@ -18,6 +18,11 @@
 // window chrome, `--open` panels); that code stays compiled for it but unused (ADR 0036).
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
+/// The process allocator, on the desktop and in the browser build alike: rusty_alloc (Remade With
+/// Rust), pure Rust. A double free aborts instead of handing one block to two owners.
+#[global_allocator]
+static ALLOC: rusty_alloc_api::RustyAlloc = rusty_alloc_api::RustyAlloc;
+
 // First, so its `tr!` macros are in scope in every module after it.
 #[macro_use]
 mod i18n;

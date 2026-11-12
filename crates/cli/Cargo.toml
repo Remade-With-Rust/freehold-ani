@@ -15,6 +15,7 @@ path = "src/main.rs"
 path = "src/lib.rs"
 
 [dependencies]
+rusty_alloc-api.workspace = true
 anicraft-doc.workspace = true
 anicraft-engine.workspace = true
 anicraft-render.workspace = true

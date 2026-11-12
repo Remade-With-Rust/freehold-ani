@@ -15,6 +15,9 @@ repository = "https://github.com/storytold/AniCraft"
 rust-version = "1.90"
 
 [workspace.dependencies]
+# Remade With Rust: pure-Rust allocator (a double free aborts instead of handing one block to
+# two owners). Each program declares it once, in its main.rs; libraries never do.
+rusty_alloc-api = "2.2.7"
 anicraft-geom = { path = "crates/geom" }
 anicraft-doc = { path = "crates/doc" }
 anicraft-render = { path = "crates/render" }
@@ -89,6 +92,7 @@ name = "anicraft"
 path = "src/main.rs"
 
 [dependencies]
+rusty_alloc-api.workspace = true
 anicraft-geom.workspace = true
 anicraft-doc.workspace = true
 anicraft-render.workspace = true
@@ -168,3 +172,7 @@ opt-level = 3
 
 [profile.web.package.anicraft-geom]
 opt-level = 3
+
+[patch.crates-io]
+# Remade With Rust: serde_json fork with byte-identical output, for the whole dependency graph.
+serde_json = { git = "https://github.com/Remade-With-Rust/rusty_json_turbo", rev = "fedea2aa8025f4d7fd4eb02ea6041fbbee4d4d34" }

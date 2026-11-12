@@ -1,3 +1,8 @@
+/// The process allocator: rusty_alloc (Remade With Rust), pure Rust. A double free aborts instead
+/// of handing one block to two owners.
+#[global_allocator]
+static ALLOC: rusty_alloc_api::RustyAlloc = rusty_alloc_api::RustyAlloc;
+
 fn main() {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     // `--screenshot` is a desktop-app feature: hand over to the `anicraft` binary next to us.
