@@ -54,11 +54,10 @@ allow-wildcard-paths = true
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-# Shared updater implementation, pinned to a reviewed commit in Cargo.toml.
-allow-git = ["https://github.com/storytold/craft-libs"]
+# Shared updater implementation, pinned to a reviewed commit in Cargo.toml; rusty_json_turbo (Remade
+# With Rust): the serde_json fork patched in for the whole graph, pinned by rev.
+allow-git = ["https://github.com/storytold/craft-libs", "https://github.com/Remade-With-Rust/rusty_json_turbo"]
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-# rusty_json_turbo (Remade With Rust): the serde_json fork patched in for the whole graph, pinned by rev.
-allow-git = ["https://github.com/Remade-With-Rust/rusty_json_turbo"]
 
 [advisories]
 # Fetched from the RustSec database when online.
