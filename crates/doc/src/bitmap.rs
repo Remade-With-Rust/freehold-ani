@@ -142,10 +142,10 @@ pub fn image_to_png(data: Vec<u8>) -> Result<Vec<u8>, ImageError> {
     }
     let (rgba, w, h) = match jpeg_rgba(&data) {
         Ok(d) => d,
-        // Damaged entropy-coded data, which rusty_jpeg refuses and zune-jpeg conceals: zune-jpeg,
-        // so such a file opens as it did before.
-        Err(e) if damaged_jpeg(&e) => zune_rgba(&data)?,
-        Err(_) => return Err(ImageError::Unreadable),
+        // Every JPEG rusty_jpeg refuses (damaged data, a file cut short, a kind it doesn't read)
+        // goes to zune-jpeg, which upstream decodes every JPEG with: such a file opens, or fails,
+        // exactly as it did before.
+        Err(_) => zune_rgba(&data)?,
     };
     if w == 0 || h == 0 || w > MAX_BITMAP_EDGE || h > MAX_BITMAP_EDGE || rgba.len() != w as usize * h as usize * 4 {
         return Err(ImageError::BadSize);
@@ -154,8 +154,7 @@ pub fn image_to_png(data: Vec<u8>) -> Result<Vec<u8>, ImageError> {
 }
 
 /// A JPEG decoded by `rusty_jpeg` (Remade With Rust) to straight RGBA8, as zune-jpeg gave it:
-/// grey spread to RGB, CMYK converted without a profile. Retried with an end-of-image marker added
-/// when it is cut short (often only that marker is missing), as zune-jpeg read such files.
+/// grey spread to RGB, CMYK converted without a profile.
 fn jpeg_rgba(data: &[u8]) -> Result<(Vec<u8>, u32, u32), rusty_jpeg::decode::Error> {
     use rusty_jpeg::decode::{Decoder, Error, PixelFormat};
     let run = |bytes: &[u8]| -> Result<(Vec<u8>, u32, u32), Error> {
@@ -188,28 +187,10 @@ fn jpeg_rgba(data: &[u8]) -> Result<(Vec<u8>, u32, u32), rusty_jpeg::decode::Err
         };
         Ok((rgba, u32::from(info.width), u32::from(info.height)))
     };
-    match run(data) {
-        Err(Error::UnexpectedEof) => {
-            let mut padded = Vec::with_capacity(data.len() + 2);
-            padded.extend_from_slice(data);
-            padded.extend_from_slice(&[0xFF, 0xD9]);
-            run(&padded)
-        }
-        other => other,
-    }
+    run(data)
 }
 
-/// Whether rusty_jpeg gave up on damaged data that zune-jpeg conceals: a bad Huffman code in the
-/// entropy-coded data, or data that ends before the picture does.
-fn damaged_jpeg(e: &rusty_jpeg::decode::Error) -> bool {
-    match e {
-        rusty_jpeg::decode::Error::UnexpectedEof => true,
-        rusty_jpeg::decode::Error::Format(m) => m == "failed to decode huffman code",
-        _ => false,
-    }
-}
-
-/// A damaged JPEG through zune-jpeg, as upstream AniCraft decodes every JPEG.
+/// A JPEG rusty_jpeg refused, through zune-jpeg, as upstream AniCraft decodes every JPEG.
 fn zune_rgba(data: &[u8]) -> Result<(Vec<u8>, u32, u32), ImageError> {
     use zune_jpeg::zune_core::{bytestream::ZCursor, colorspace::ColorSpace, options::DecoderOptions};
     let opts = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::RGBA);
