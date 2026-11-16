@@ -190,12 +190,23 @@ fn jpeg_rgba(data: &[u8]) -> Result<(Vec<u8>, u32, u32), rusty_jpeg::decode::Err
     run(data)
 }
 
-/// A JPEG rusty_jpeg refused, through zune-jpeg, as upstream AniCraft decodes every JPEG.
+/// A JPEG rusty_jpeg refused, through zune-jpeg, as upstream AniCraft decodes every JPEG (to RGBA, so
+/// such a file reads exactly as it did). Except four-ink JPEGs (CMYK, YCCK): zune-jpeg 0.5's
+/// CMYK-to-RGBA path writes packed RGB triples into the RGBA rows, which garbles every one (upstream
+/// AniCraft imports them that way), so those are asked for RGB, which zune converts correctly, and
+/// given an opaque alpha here.
 fn zune_rgba(data: &[u8]) -> Result<(Vec<u8>, u32, u32), ImageError> {
     use zune_jpeg::zune_core::{bytestream::ZCursor, colorspace::ColorSpace, options::DecoderOptions};
-    let opts = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::RGBA);
-    let mut dec = zune_jpeg::JpegDecoder::new_with_options(ZCursor::new(data), opts);
-    let rgba = dec.decode().map_err(|_| ImageError::Unreadable)?;
+    let opts = |out| DecoderOptions::default().jpeg_set_out_colorspace(out);
+    let mut dec = zune_jpeg::JpegDecoder::new_with_options(ZCursor::new(data), opts(ColorSpace::RGBA));
+    let four_inks = dec.decode_headers().is_ok() && matches!(dec.input_colorspace(), Some(ColorSpace::CMYK | ColorSpace::YCCK));
+    let rgba = if four_inks {
+        dec = zune_jpeg::JpegDecoder::new_with_options(ZCursor::new(data), opts(ColorSpace::RGB));
+        let rgb = dec.decode().map_err(|_| ImageError::Unreadable)?;
+        rgb.as_chunks::<3>().0.iter().flat_map(|&[r, g, b]| [r, g, b, 255]).collect()
+    } else {
+        dec.decode().map_err(|_| ImageError::Unreadable)?
+    };
     let (w, h) = dec.dimensions().ok_or(ImageError::Unreadable)?;
     Ok((rgba, u32::try_from(w).map_err(|_| ImageError::BadSize)?, u32::try_from(h).map_err(|_| ImageError::BadSize)?))
 }
@@ -318,5 +329,39 @@ mod tests {
         assert_eq!(Bitmap::from_image(BitmapId(4), "y", png_of(2, 1, &px)).unwrap().pixels().unwrap().rgba, px);
         assert_eq!(image_to_png(b"GIF89a".to_vec()).err(), Some(ImageError::UnknownFormat));
         assert_eq!(image_to_png(vec![0xff, 0xd8, 0xff, 0xe0, 0, 1]).err(), Some(ImageError::Unreadable));
+    }
+
+    /// A CMYK JPEG reads the same through rusty_jpeg and through the zune-jpeg fallback (which, asked
+    /// for RGBA, would garble it), and both give the inks' colours.
+    #[test]
+    fn a_cmyk_jpeg_reads_alike_through_both_decoders() {
+        // 16×16: cyan, magenta, yellow and grey (K) quarters, as CMYK ink amounts.
+        let (w, h) = (16u16, 16u16);
+        let mut cmyk = Vec::new();
+        for y in 0..h {
+            for x in 0..w {
+                cmyk.extend_from_slice(match (x < 8, y < 8) {
+                    (true, true) => &[255, 0, 0, 0],
+                    (false, true) => &[0, 255, 0, 0],
+                    (true, false) => &[0, 0, 255, 0],
+                    (false, false) => &[0, 0, 0, 128],
+                });
+            }
+        }
+        let mut jpeg = Vec::new();
+        rusty_jpeg::encode::Encoder::new(&mut jpeg, 95).encode(&cmyk, w, h, rusty_jpeg::encode::ColorType::Cmyk).unwrap();
+        let (a, aw, ah) = jpeg_rgba(&jpeg).expect("rusty_jpeg reads CMYK");
+        let (b, bw, bh) = zune_rgba(&jpeg).expect("zune-jpeg reads CMYK");
+        assert_eq!((aw, ah, bw, bh), (16, 16, 16, 16));
+        let worst = a.iter().zip(&b).map(|(x, y)| x.abs_diff(*y)).max().unwrap_or(0);
+        assert!(worst <= 8, "the two decoders agree on CMYK (worst {worst})");
+        let px = |v: &[u8], x: usize, y: usize| -> [u8; 4] { let i = (y * 16 + x) * 4; [v[i], v[i + 1], v[i + 2], v[i + 3]] };
+        for v in [&a, &b] {
+            let near = |p: [u8; 4], want: [u8; 3]| p[..3].iter().zip(want).all(|(g, w)| g.abs_diff(w) <= 16) && p[3] == 255;
+            assert!(near(px(v, 3, 3), [0, 255, 255]), "cyan {:?}", px(v, 3, 3));
+            assert!(near(px(v, 12, 3), [255, 0, 255]), "magenta {:?}", px(v, 12, 3));
+            assert!(near(px(v, 3, 12), [255, 255, 0]), "yellow {:?}", px(v, 3, 12));
+            assert!(near(px(v, 12, 12), [127, 127, 127]), "grey {:?}", px(v, 12, 12));
+        }
     }
 }
