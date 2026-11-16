@@ -96,7 +96,7 @@ fn about(f: PublishFormat) -> &'static str {
     crate::i18n::t(match f {
         PublishFormat::Html => tr_noop!("One web page that plays the movie, buttons and actions included."),
         PublishFormat::Gif => tr_noop!("An animated GIF, with exact frame timing."),
-        PublishFormat::Video => tr_noop!("WebM or MP4 video, made with your ffmpeg (ffmpeg.org)."),
+        PublishFormat::Video => tr_noop!("WebM (VP9 and Opus) or MP4 (H.264 and AAC) video."),
         PublishFormat::Lottie => tr_noop!("A Lottie animation (JSON) for web and apps."),
         PublishFormat::SpriteSheet => tr_noop!("Frames in a grid on one PNG, with a JSON frame map beside it."),
         PublishFormat::PngSequence => tr_noop!("One PNG per frame, in a folder."),
@@ -471,7 +471,7 @@ fn options(app: &mut App, ui: &mut egui::Ui, f: PublishFormat) {
             range_row(app, ui, f, p.video.range);
             scale_row(app, ui, f, p.video.scale);
             check(app, ui, f, "audio", p.video.audio, tr!("Include sound"), tr!("The movie's sounds: Opus in WebM, AAC in MP4"));
-            form_note(ui, FORM_LABEL_DIALOG, text(Type::Caption, tr!("End the name in .webm (VP9) or .mp4 (H.264). AniCraft uses the ffmpeg on this computer.")));
+            form_note(ui, FORM_LABEL_DIALOG, text(Type::Caption, tr!("End the name in .webm (VP9) or .mp4 (H.264).")));
         }
         PublishFormat::Lottie => {
             range_row(app, ui, f, p.lottie.range);

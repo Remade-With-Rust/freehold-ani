@@ -23,6 +23,19 @@ web-time.workspace = true
 rusty_gif.workspace = true
 regex.workspace = true
 
+# Video export (house build): Remade With Rust encoders and muxers, no external program. Desktop
+# only; the browser build refuses video export (ADR 0036). rusty_h264's default features install
+# its own global allocator, which a library must not, so they are off ("std" and its SIMD only).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rusty_h264 = { version = "0.17.2", default-features = false, features = ["std", "asm"] }
+rusty_vp9 = "0.2.1"
+rusty-opus = "1.1.1"
+rusty_aac = "2.0.1"
+rff-core = "0.5.0"
+rff-format = "0.5.0"
+rff-format-mp4 = "0.5.0"
+rff-format-mkv = "0.5.0"
+
 [dev-dependencies]
 # Decodes exported sheets in tests (already in the tree through the renderer).
 rusty_png.workspace = true

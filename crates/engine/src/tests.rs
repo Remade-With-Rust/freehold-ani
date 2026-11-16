@@ -1830,25 +1830,18 @@ fn symbol_type_and_graphic_looping_commands() {
 }
 
 #[test]
-fn video_export_streams_frames_to_ffmpeg_or_explains_how_to_get_it() {
+fn video_export_needs_no_program_and_refuses_one() {
+    // House build: video is made by Remade With Rust encoders (`crate::video`), so there is no
+    // ffmpeg to find, and a command can't name a program to run.
     let dir = std::env::temp_dir().join(format!("anicraft-video-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::new(sample::demo());
-    // Without ffmpeg: a clear message, no file.
-    let missing = dir.join("none.webm");
-    let e = s.execute("file.export_video", &json!({"path": missing.display().to_string(), "ffmpeg": dir.join("no-such-ffmpeg").display().to_string(), "to": 2, "scale": 0.1})).unwrap_err();
-    assert!(e.to_string().contains("ffmpeg"), "{e}");
-    assert!(!missing.exists());
-    assert!(s.execute("file.export_video", &json!({"path": dir.join("x.avi").display().to_string()})).is_err(), "only .mp4 and .webm");
-    // With an ffmpeg (on the PATH or in ANICRAFT_FFMPEG), real files; skipped where there is none.
-    let program = std::env::var("ANICRAFT_FFMPEG").unwrap_or_else(|_| "ffmpeg".into());
-    let have = std::process::Command::new(&program).arg("-version").stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().is_ok_and(|st| st.success());
-    if !have {
-        eprintln!("no ffmpeg here: only the missing-ffmpeg path was tested");
-        let _ = std::fs::remove_dir_all(&dir);
-        return;
-    }
-    for (name, magic_at, magic) in [("clip.webm", 0usize, &[0x1A, 0x45, 0xDF, 0xA3][..]), ("clip.mp4", 4, b"ftyp")] {
+    let refused = dir.join("refused.webm");
+    let e = s.execute("file.export_video", &json!({"path": refused.display().to_string(), "ffmpeg": dir.join("any-program").display().to_string(), "to": 2, "scale": 0.1})).unwrap_err();
+    assert!(e.to_string().contains("'ffmpeg' parameter is refused"), "{e}");
+    assert!(!refused.exists());
+    assert!(s.execute("file.export_video", &json!({"path": dir.join("x.avi").display().to_string()})).is_err(), "only .mp4, .mov and .webm");
+    for (name, magic_at, magic) in [("clip.webm", 0usize, &[0x1A, 0x45, 0xDF, 0xA3][..]), ("clip.mp4", 4, b"ftyp"), ("clip.mov", 4, b"ftyp")] {
         let out = dir.join(name);
         let _ = std::fs::remove_file(&out);
         // Scale 0.1 makes a 128×72 picture; 0.105 an odd 134×76 → padded to even.
@@ -1857,6 +1850,7 @@ fn video_export_streams_frames_to_ffmpeg_or_explains_how_to_get_it() {
         let bytes = std::fs::read(&out).unwrap();
         assert!(bytes.len() > 200, "{name}: {} bytes", bytes.len());
         assert_eq!(&bytes[magic_at..magic_at + magic.len()], magic, "{name} container");
+        assert!(std::fs::read_dir(&dir).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().ends_with(".part")), "no part file left");
         // Replacing it needs consent.
         assert!(s.execute("file.export_video", &json!({"path": out.display().to_string(), "to": 1, "scale": 0.1})).is_err());
     }

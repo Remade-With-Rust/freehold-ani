@@ -211,7 +211,7 @@ pub fn plan(doc: &Document, path: Option<&Path>, only: Option<&[PublishFormat]>)
                 p.insert("scale".into(), json!(v.scale));
                 p.insert("audio".into(), json!(v.audio));
                 if crate::vfs::in_memory() {
-                    skip = Some("video is made with ffmpeg, which a web browser can't run".to_string());
+                    skip = Some("video export writes the file itself, which a web browser can't".to_string());
                 }
                 ("file.export_video", n, vec![out])
             }

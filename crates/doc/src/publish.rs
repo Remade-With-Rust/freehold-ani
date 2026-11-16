@@ -157,7 +157,7 @@ format_settings!(
     }
 );
 format_settings!(
-    /// WebM or MP4 through the user's ffmpeg (`file.export_video`).
+    /// WebM (VP9, Opus) or MP4 (H.264, AAC) by the built-in encoders (`file.export_video`).
     VideoSettings, PublishFormat::Video, false, {
         range: FrameRange = FrameRange::default(),
         scale: f32 = 1.0,

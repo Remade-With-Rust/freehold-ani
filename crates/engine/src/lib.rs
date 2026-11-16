@@ -49,6 +49,8 @@ pub mod params;
 pub mod player;
 pub mod publish;
 pub mod vfs;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod video;
 
 use anicraft_doc::{DisplayList, Document, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, evaluate_layer_elements, evaluate_scene};
 use anicraft_geom::{Rect, Vec2};
@@ -985,6 +987,8 @@ mod motion_pin_tests;
 mod plugin_tests;
 #[cfg(test)]
 mod tests_sound;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod video_tests;
 #[cfg(test)]
 mod hint_tests;
 #[cfg(test)]
