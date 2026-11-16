@@ -62,3 +62,13 @@ allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 [advisories]
 # Fetched from the RustSec database when online.
 yanked = "warn"
+ignore = [
+    # zvariant, zbus_names, zvariant_derive: the D-Bus stack behind accesskit_unix (Linux accessibility).
+    { id = "RUSTSEC-2026-0370", reason = "zvariant unmaintained; Linux D-Bus stack" },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names unmaintained; Linux D-Bus stack" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive unmaintained; Linux D-Bus stack" },
+    # paste: compile-time macro, only through boa (a dev-dependency of anicraft-render's tests, never shipped).
+    { id = "RUSTSEC-2024-0436", reason = "paste unmaintained, compile time only; test-only boa" },
+    # ttf-parser: through fontdb (the system font list); no flaw reported.
+    { id = "RUSTSEC-2026-0192", reason = "ttf-parser unmaintained, no flaw; through fontdb" },
+]

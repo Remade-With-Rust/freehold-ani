@@ -349,7 +349,7 @@ let f = include_str!("../NOTICE"); let g = crate::i18n::tr!("Path");
         for s in ["Save", "Add", "Save As…", "Could not open {name}: {e}", "Zoom in", "Export…"] {
             assert!(is_prose(s), "{s}");
         }
-        for s in ["edit.undo", "prefs_ui_font", "Ctrl+K", "Enter", "{}", "{n} %", "F1", "file.anicraft", "Insert/Timeline", "x", "OK", "wgpu", "#ff0000", " pt", "{s} fps"] {
+        for s in ["edit.undo", "prefs_ui_font", "Ctrl+K", "Enter", "{}", "{n} %", "F1", "file.free-ani", "Insert/Timeline", "x", "OK", "wgpu", "#ff0000", " pt", "{s} fps"] {
             assert!(!is_prose(s), "{s}");
         }
     }

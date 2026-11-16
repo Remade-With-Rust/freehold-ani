@@ -29,6 +29,14 @@ pub struct Dialog {
 /// in the settings folder (screenshot runs use only `ANICRAFT_PLUGINS`, to stay repeatable).
 pub fn load_at_start(app: &mut App) {
     let env = std::env::var("ANICRAFT_PLUGINS").ok().filter(|v| !v.trim().is_empty()).map(std::path::PathBuf::from);
+    let on = env.is_some() || freehold_plugins_allowed();
+    anicraft_engine::freehold::set_plugins_on(on);
+    if !on {
+        if app.shot.is_none() {
+            app.s.plugins.set_folder(platform::plugins_dir());
+        }
+        return;
+    }
     let folder = env.or_else(|| if app.shot.is_some() { None } else { platform::plugins_dir() });
     let Some(folder) = folder else { return };
     match app.s.execute("plugin.reload", &json!({"folder": folder.display().to_string()})) {
@@ -321,6 +329,16 @@ fn manager(app: &mut App, ctx: &egui::Context) {
             ui.separator();
         }
         ui.add_space(4.0);
+        let mut allowed = freehold_plugins_allowed();
+        if ui.checkbox(&mut allowed, tr!("Allow plug-ins to run (they run code; off until you turn this on)")).changed() {
+            set_freehold_plugins_allowed(allowed);
+            anicraft_engine::freehold::set_plugins_on(allowed);
+            if allowed {
+                action = Some(("turn_on", String::new()));
+            } else {
+                app.status_err(tr!("Plug-ins are off: none of them runs until you turn them on again"));
+            }
+        }
         let folder = app.s.plugins.folder().map(|f| f.to_path_buf());
         form_row(ui, 96.0, tr!("Folder"), |ui| {
             ui.label(text(Type::Path, folder.as_ref().map_or_else(|| tr!("none").to_string(), |f| f.display().to_string())));
@@ -330,7 +348,7 @@ fn manager(app: &mut App, ctx: &egui::Context) {
             if ui.button(tr!("Install Plug-in…")).clicked() {
                 action = Some(("plugin.install", String::new()));
             }
-            if ui.add_enabled(folder.is_some(), egui::Button::new(tr!("Reload"))).clicked() {
+            if ui.add_enabled(folder.is_some() && freehold_plugins_allowed(), egui::Button::new(tr!("Reload"))).clicked() {
                 action = Some(("plugin.reload", String::new()));
             }
             if let Some(f) = &folder
@@ -339,7 +357,7 @@ fn manager(app: &mut App, ctx: &egui::Context) {
                 action = Some(("show", f.display().to_string()));
             }
         });
-        ui.label(text(Type::Caption, tr!("Plug-ins run sandboxed: they can change the open document through AniCraft's commands, never your files.")));
+        ui.label(text(Type::Caption, tr!("Plug-ins run sandboxed: they can change the open document through Freehold Ani's commands, never your files.")));
     });
     a11y::name_title_bar(&shown, title);
     app.show_plugins = open;
@@ -347,6 +365,7 @@ fn manager(app: &mut App, ctx: &egui::Context) {
         Some(("plugin.run", id)) => run_or_ask(app, &id),
         Some(("plugin.remove", id)) => app.request("plugin.remove", json!({"id": id})),
         Some(("plugin.install", _)) => app.invoke("plugin.install"),
+        Some(("turn_on", _)) => load_at_start(app),
         Some(("plugin.reload", _)) => app.invoke("plugin.reload"),
         Some(("show", f)) => match crate::app::open_in_system(std::path::Path::new(&f)) {
             Ok(()) => app.status_ok(tr!("Opened the plug-ins folder")),
@@ -396,5 +415,25 @@ pub fn status(app: &mut App, id: &str, v: &Value) {
             }
         }
         _ => {}
+    }
+}
+
+/// Freehold (FH-21): whether a person turned plug-ins on in the Plug-ins window. Plug-ins run code, so
+/// Freehold Ani starts with them off; only the word `on` in this file, which only that window writes,
+/// turns them on.
+pub fn freehold_plugins_allowed() -> bool {
+    freehold_choice_file().and_then(|p| std::fs::read_to_string(p).ok()).is_some_and(|t| t.trim() == "on")
+}
+
+fn freehold_choice_file() -> Option<std::path::PathBuf> {
+    platform::config_dir().map(|d| d.join("plug-ins-allowed.txt"))
+}
+
+fn set_freehold_plugins_allowed(on: bool) {
+    if let Some(p) = freehold_choice_file() {
+        if let Some(d) = p.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        let _ = std::fs::write(p, if on { "on" } else { "off" });
     }
 }

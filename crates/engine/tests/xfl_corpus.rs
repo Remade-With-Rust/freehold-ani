@@ -201,7 +201,7 @@ fn every_package_opens_with_file_open_and_round_trips_through_the_file_format() 
         let info = s.execute("file.open", &json!({"path": corpus().join(case).display().to_string()})).unwrap_or_else(|e| panic!("{case}: {e}"));
         assert!(info["imported"].is_string(), "{case}: {info}");
         assert!(s.path.is_none(), "an imported document is untitled");
-        let path = dir.join(format!("{case}.anicraft"));
+        let path = dir.join(format!("{case}.free-ani"));
         // A rerun saves over the last run's file, which asks first (ADR 0004).
         s.execute("file.save", &json!({"path": path.display().to_string(), "confirm": true})).unwrap();
         let mut t = Session::default();

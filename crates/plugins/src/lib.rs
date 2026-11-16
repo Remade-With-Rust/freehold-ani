@@ -23,7 +23,7 @@ mod runtime;
 
 pub use manifest::{Kind, Manifest, ParamKind, ParamSpec, SelectionNeed};
 pub use registry::{FolderReport, Registry};
-pub use runtime::{ABI_VERSION, IMPORT_MODULE, Limits, Plugin, RunReport};
+pub use runtime::{ABI_VERSION, FREEHOLD_LOADS, IMPORT_MODULE, Limits, Plugin, RunReport};
 
 use serde_json::Value;
 

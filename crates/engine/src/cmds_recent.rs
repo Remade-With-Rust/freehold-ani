@@ -282,16 +282,16 @@ mod tests {
     fn most_recent_first_ten_at_most_never_twice() {
         let mut r = RecentFiles::default();
         for i in 0..14 {
-            assert!(r.add(Path::new(&format!("f{i}.anicraft"))));
+            assert!(r.add(Path::new(&format!("f{i}.free-ani"))));
         }
         assert_eq!(r.len(), MAX_RECENT);
-        assert_eq!(paths(&r).first().map(String::as_str), Some("f13.anicraft"));
-        assert_eq!(paths(&r).last().map(String::as_str), Some("f4.anicraft"), "the oldest drop off");
+        assert_eq!(paths(&r).first().map(String::as_str), Some("f13.free-ani"));
+        assert_eq!(paths(&r).last().map(String::as_str), Some("f4.free-ani"), "the oldest drop off");
         // Opening one again moves it to the top, without a second entry.
-        assert!(r.add(Path::new("f8.anicraft")));
-        assert_eq!(paths(&r)[..2], ["f8.anicraft", "f13.anicraft"]);
+        assert!(r.add(Path::new("f8.free-ani")));
+        assert_eq!(paths(&r)[..2], ["f8.free-ani", "f13.free-ani"]);
         assert_eq!(r.len(), MAX_RECENT);
-        assert!(!r.add(Path::new("f8.anicraft")), "already the most recent");
+        assert!(!r.add(Path::new("f8.free-ani")), "already the most recent");
         assert!(!r.add(Path::new("")), "no empty paths");
     }
 
@@ -343,8 +343,8 @@ mod tests {
 
     #[test]
     fn thumbnail_keys_are_stable_and_distinct() {
-        assert_eq!(thumb_key(Path::new("a/b.anicraft")), thumb_key(Path::new("a/b.anicraft")));
-        assert_ne!(thumb_key(Path::new("a/b.anicraft")), thumb_key(Path::new("a/c.anicraft")));
+        assert_eq!(thumb_key(Path::new("a/b.free-ani")), thumb_key(Path::new("a/b.free-ani")));
+        assert_ne!(thumb_key(Path::new("a/b.free-ani")), thumb_key(Path::new("a/c.free-ani")));
         assert_eq!(thumb_key(Path::new("x")).len(), 16);
     }
 

@@ -10,7 +10,7 @@ const MANIFEST: &str = r##"{
   "name": "Jitter Selection",
   "version": "1.0.0",
   "kind": "command",
-  "author": "AniCraft contributors",
+  "author": "Freehold Ani contributors",
   "description": "Moves, turns and scales each selected element by a random amount.",
   "selection": "required",
   "params": {

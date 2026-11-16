@@ -9,7 +9,7 @@ const MANIFEST: &str = r##"{
   "name": "Star Field",
   "version": "1.0.0",
   "kind": "command",
-  "author": "AniCraft contributors",
+  "author": "Freehold Ani contributors",
   "description": "Scatters stars of varied size, angle and brightness over the stage.",
   "params": {
     "count":     {"type": "int", "min": 1, "max": 1000, "default": 120, "label": "Stars"},

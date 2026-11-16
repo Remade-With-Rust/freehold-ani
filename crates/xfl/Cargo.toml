@@ -1,6 +1,6 @@
 [package]
 name = "anicraft-xfl"
-description = "AniCraft XFL/FLA import: Animate documents (DOMDocument.xml, library symbols, shape edges) into the AniCraft document model"
+description = "Freehold Ani XFL/FLA import: Animate documents (DOMDocument.xml, library symbols, shape edges) into the Freehold Ani document model"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

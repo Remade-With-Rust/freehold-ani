@@ -16,9 +16,9 @@ pub fn bar(app: &mut App, ui: &mut egui::Ui) {
         ui.add_space(platform::menu_inset());
         if platform::OS == Os::Mac {
             // The application menu, as every Mac app has (About, Settings, Quit).
-            ui.menu_button(text(Type::Body, "AniCraft").strong(), |ui| {
+            ui.menu_button(text(Type::Body, "Freehold Ani").strong(), |ui| {
                 ui.set_min_width(220.0);
-                if ui_item(ui, tr!("About AniCraft"), "", None) {
+                if ui_item(ui, tr!("About Freehold Ani"), "", None) {
                     app.show_about = true;
                 }
                 ui.separator();
@@ -26,7 +26,7 @@ pub fn bar(app: &mut App, ui: &mut egui::Ui) {
                     app.open_prefs();
                 }
                 ui.separator();
-                if ui_item(ui, tr!("Quit AniCraft"), "Ctrl+Q", None) {
+                if ui_item(ui, tr!("Quit Freehold Ani"), "Ctrl+Q", None) {
                     ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                 }
             });
@@ -300,10 +300,10 @@ pub(crate) fn menu_contents(app: &mut App, ui: &mut egui::Ui, top: &str, cmds: &
             if ui_item(ui, tr!("Licenses & Notices"), "", None) {
                 app.show_licenses = true;
             }
-            if ui_item(ui, tr!("About AniCraft"), "", None) {
+            if ui_item(ui, tr!("About Freehold Ani"), "", None) {
                 app.show_about = true;
             }
-            ui.label(text(Type::Caption, trn!("{n} command is scriptable with anicraft-cli", "{n} commands are scriptable with anicraft-cli", cmds.len())));
+            ui.label(text(Type::Caption, trn!("{n} command is scriptable with freehold-ani-cli", "{n} commands are scriptable with freehold-ani-cli", cmds.len())));
         }
         _ => {}
     }

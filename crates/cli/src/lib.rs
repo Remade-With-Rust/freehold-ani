@@ -11,29 +11,32 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 pub const USAGE: &str = "\
-AniCraft CLI — headless animation engine
+Freehold Ani CLI — headless animation engine
 
 USAGE:
-  anicraft-cli info <file|--sample>
-  anicraft-cli render <file|--sample> --out <frame.png> [--frame N] [--scale S]
-  anicraft-cli render-seq <file|--sample> --out-dir <dir> [--from A] [--to B] [--scale S]
-  anicraft-cli gif <file|--sample> --out <anim.gif> [--from A] [--to B] [--scale S] [--overwrite yes]
-  anicraft-cli commands
-  anicraft-cli run <file|--sample> <script.json> [--save <out.anicraft>]
-  anicraft-cli exec <file|--sample> <command.id> [<json-params>] [--save <out.anicraft>]
-  anicraft-cli new --out <file.anicraft> [--width W] [--height H] [--fps F]
-  anicraft-cli bench [--layers N] [--shapes N] [--frames N]   performance probe (use --release)
-  anicraft-cli bench --check yes         the default scenario against the budgets in
+  freehold-ani-cli info <file|--sample>
+  freehold-ani-cli render <file|--sample> --out <frame.png> [--frame N] [--scale S]
+  freehold-ani-cli render-seq <file|--sample> --out-dir <dir> [--from A] [--to B] [--scale S]
+  freehold-ani-cli gif <file|--sample> --out <anim.gif> [--from A] [--to B] [--scale S] [--overwrite yes]
+  freehold-ani-cli commands
+  freehold-ani-cli run <file|--sample> <script.json> [--save <out.free-ani>]
+  freehold-ani-cli exec <file|--sample> <command.id> [<json-params>] [--save <out.free-ani>]
+  freehold-ani-cli new --out <file.free-ani> [--width W] [--height H] [--fps F]
+  freehold-ani-cli bench [--layers N] [--shapes N] [--frames N]   performance probe (use --release)
+  freehold-ani-cli bench --check yes         the default scenario against the budgets in
                                          docs/performance.md; fails when one is missed
-  anicraft-cli serve [file|--sample]     JSON-lines on stdin/stdout:
+  freehold-ani-cli serve [file|--sample]     JSON-lines on stdin/stdout:
         {\"id\":1,\"cmd\":\"draw.rect\",\"params\":{\"x\":10,\"y\":10,\"w\":50,\"h\":50}}
-  anicraft-cli mcp [file|--sample]       Model Context Protocol server on stdin/stdout,
+  freehold-ani-cli mcp [file|--sample]       Model Context Protocol server on stdin/stdout,
                                          for AI assistants (see docs/mcp.md)
-  anicraft-cli --version
+  freehold-ani-cli --version
 
   --plugins <folder>   loads the WebAssembly plug-ins in a folder first (also the
                        ANICRAFT_PLUGINS environment variable); see docs/plugins.md.
-                       Without it, headless runs use no plug-ins, so they are repeatable.
+                       Without it, headless runs use no plug-ins, so they are repeatable,
+                       and plug-ins are off: plugin.install copies into the app's
+                       plug-ins folder, where it waits until a person turns them on.
+                       Over MCP and serve, plug-ins installed never load.
 
 Frames on the command line are 1-based, as in the timeline.";
 
@@ -85,8 +88,15 @@ pub fn open_session(src: Option<&str>) -> Result<Session, String> {
 /// [`open_session`], with the plug-ins of `--plugins <folder>` (or `ANICRAFT_PLUGINS`) loaded.
 pub fn session(a: &Args, src: Option<&str>) -> Result<Session, String> {
     let mut s = open_session(src)?;
+    anicraft_engine::freehold::start_with_plugins_off();
+    anicraft_engine::freehold::set_agent_channel(false);
     let folder = a.flag("plugins").map(str::to_string).or_else(|| std::env::var("ANICRAFT_PLUGINS").ok().filter(|v| !v.trim().is_empty()));
+    if folder.is_none() {
+        // Installs (an agent's over MCP included) go to the app's plug-ins folder, off.
+        s.plugins.set_folder(anicraft_engine::freehold::app_plugins_dir());
+    }
     if let Some(folder) = folder {
+        anicraft_engine::freehold::set_plugins_on(true);
         let r = exec(&mut s, "plugin.reload", &json!({"folder": folder}))?;
         for f in r["failed"].as_array().into_iter().flatten() {
             eprintln!("plug-in {} not loaded: {}", f["file"].as_str().unwrap_or(""), f["error"].as_str().unwrap_or(""));
@@ -115,7 +125,7 @@ pub fn run(argv: &[String]) -> Result<String, String> {
     match cmd.as_str() {
         "help" | "--help" | "-h" => Ok(USAGE.to_string()),
         // The release packaging smoke-tests every build with this (packaging/, ADR 0026).
-        "version" | "--version" | "-V" => Ok(format!("anicraft-cli {}", env!("CARGO_PKG_VERSION"))),
+        "version" | "--version" | "-V" => Ok(format!("freehold-ani-cli {}", env!("CARGO_PKG_VERSION"))),
         "commands" => {
             let list: Vec<Value> = commands().iter().map(|c| c.to_json()).collect();
             serde_json::to_string_pretty(&list).map_err(|e| e.to_string())
@@ -168,7 +178,7 @@ pub fn run(argv: &[String]) -> Result<String, String> {
         }
         "new" => {
             let mut s = Session::default();
-            let out = a.flag("out").ok_or("new needs --out <file.anicraft>")?;
+            let out = a.flag("out").ok_or("new needs --out <file.free-ani>")?;
             let mut p = json!({});
             for k in ["width", "height"] {
                 if let Some(v) = a.num::<u32>(k)? {
@@ -214,6 +224,7 @@ pub fn run(argv: &[String]) -> Result<String, String> {
         "bench" => bench(&a),
         "serve" => {
             let mut s = session(&a, src)?;
+            anicraft_engine::freehold::set_agent_channel(true);
             let stdin = std::io::stdin();
             let mut stdout = std::io::stdout();
             serve(&mut s, stdin.lock(), &mut stdout).map_err(|e| e.to_string())?;
@@ -221,6 +232,7 @@ pub fn run(argv: &[String]) -> Result<String, String> {
         }
         "mcp" => {
             let mut s = session(&a, src)?;
+            anicraft_engine::freehold::set_agent_channel(true);
             let stdin = std::io::stdin();
             let mut stdout = std::io::stdout();
             mcp::serve(&mut s, stdin.lock(), &mut stdout).map_err(|e| e.to_string())?;
@@ -317,7 +329,7 @@ pub fn bench(a: &Args) -> Result<String, String> {
     let check = a.flag("check").is_some_and(|v| v == "yes" || v == "true");
     if check {
         if cfg!(debug_assertions) {
-            return Err("bench --check needs a release build: cargo run --release -p anicraft-cli -- bench --check yes".into());
+            return Err("bench --check needs a release build: cargo run --release -p freehold-ani-cli -- bench --check yes".into());
         }
         if ["layers", "shapes", "frames"].iter().any(|k| a.flag(k).is_some()) {
             return Err("the budgets are for the default scenario; leave out --layers, --shapes and --frames with --check".into());
@@ -435,7 +447,7 @@ pub fn handle_request(s: &mut Session, line: &str) -> Value {
 
 /// JSON-lines loop: one request per line, one response per line. Ends on EOF or `{"cmd":"quit"}`.
 pub fn serve<R: BufRead, W: Write>(s: &mut Session, input: R, out: &mut W) -> std::io::Result<()> {
-    writeln!(out, "{}", json!({"ready": true, "app": "AniCraft", "version": env!("CARGO_PKG_VERSION")}))?;
+    writeln!(out, "{}", json!({"ready": true, "app": "Freehold Ani", "version": env!("CARGO_PKG_VERSION")}))?;
     out.flush()?;
     for line in input.lines() {
         let line = line?;
@@ -476,13 +488,13 @@ mod tests {
     #[test]
     fn version_names_the_workspace_version() {
         for flag in ["--version", "-V", "version"] {
-            assert_eq!(run(&[flag.to_string()]).unwrap(), format!("anicraft-cli {}", env!("CARGO_PKG_VERSION")));
+            assert_eq!(run(&[flag.to_string()]).unwrap(), format!("freehold-ani-cli {}", env!("CARGO_PKG_VERSION")));
         }
     }
 
     #[test]
     fn render_sample_to_png() {
-        let dir = std::env::temp_dir().join(format!("anicraft-cli-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("freehold-ani-cli-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let out = dir.join("f.png");
         let argv: Vec<String> = ["render", "--sample", "--frame", "12", "--scale", "0.25", "--out", out.to_str().unwrap()].iter().map(|s| s.to_string()).collect();
@@ -551,7 +563,7 @@ mod tests {
 
     #[test]
     fn plugins_folder_flag() {
-        let dir = std::env::temp_dir().join(format!("anicraft-cli-plugins-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("freehold-ani-cli-plugins-{}", std::process::id()));
         let argv: Vec<String> = ["--sample", "--plugins", dir.to_str().unwrap()].iter().map(|s| s.to_string()).collect();
         let a = Args::parse(&argv).unwrap();
         let s = session(&a, Some("--sample")).unwrap();

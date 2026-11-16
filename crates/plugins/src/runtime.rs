@@ -254,11 +254,12 @@ impl Plugin {
         let mut p = Plugin { manifest: placeholder_manifest(), engine, module, limits, size: bytes.len(), source: None };
         let deadline = Deadline::new(p.limits.wall_time_ms);
         let load_fuel = p.limits.fuel / 10;
+        FREEHOLD_LOADS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let mut live = p.instantiate(load_fuel)?;
         let version: TypedFunc<(), i32> = live.func("ac_abi_version")?;
         let v = p.call(&mut live, &version, (), load_fuel, &deadline, &mut None, &p.limits)?;
         if v != ABI_VERSION {
-            return Err(Error::Abi(format!("ac_abi_version returned {v}; this AniCraft runs ABI version {ABI_VERSION}")));
+            return Err(Error::Abi(format!("ac_abi_version returned {v}; this Freehold Ani runs ABI version {ABI_VERSION}")));
         }
         let manifest: TypedFunc<(), i64> = live.func("ac_manifest")?;
         let packed = p.call(&mut live, &manifest, (), load_fuel, &deadline, &mut None, &p.limits)? as u64;
@@ -453,3 +454,8 @@ fn placeholder_manifest() -> Manifest {
         entries: Vec::new(),
     }
 }
+
+/// Freehold (FH-21): modules instantiated to load, since the process started. Loading runs the
+/// module's `ac_abi_version` and `ac_manifest`, so this counts plug-in code that ran; Freehold Ani's
+/// plug-ins test reads it.
+pub static FREEHOLD_LOADS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);

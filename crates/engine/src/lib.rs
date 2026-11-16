@@ -48,6 +48,7 @@ pub mod selection;
 pub mod params;
 pub mod player;
 pub mod publish;
+pub mod freehold;
 pub mod vfs;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod video;

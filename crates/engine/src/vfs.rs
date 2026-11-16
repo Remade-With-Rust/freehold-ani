@@ -311,8 +311,8 @@ mod tests {
     #[test]
     fn files_round_trip_and_folders_follow_their_files() {
         let mut m = MemFs::default();
-        m.put(Path::new("in/walk.anicraft"), b"{}".to_vec()).unwrap();
-        assert!(m.is_file(Path::new("in/walk.anicraft")) && m.is_dir(Path::new("in")) && !m.is_dir(Path::new("in/walk.anicraft")));
+        m.put(Path::new("in/walk.free-ani"), b"{}".to_vec()).unwrap();
+        assert!(m.is_file(Path::new("in/walk.free-ani")) && m.is_dir(Path::new("in")) && !m.is_dir(Path::new("in/walk.free-ani")));
         assert!(!m.is_dir(Path::new("i")), "a prefix of a name is not a folder");
         m.write(Path::new("out/frame_0001.png"), vec![1, 2, 3]).unwrap();
         m.write(Path::new("out/frame_0002.png.tmp"), vec![4]).unwrap();
@@ -324,7 +324,7 @@ mod tests {
         assert_eq!(m.read(Path::new("nope")).unwrap_err().kind(), io::ErrorKind::NotFound);
         let out = m.take_written();
         assert_eq!(out.iter().map(|(p, _)| p.clone()).collect::<Vec<_>>(), vec![PathBuf::from("out").join("frame_0001.png"), PathBuf::from("out").join("frame_0002.png")]);
-        assert_eq!((m.bytes(), m.is_file(Path::new("in/walk.anicraft"))), (0, false), "emptied, the picked file too");
+        assert_eq!((m.bytes(), m.is_file(Path::new("in/walk.free-ani"))), (0, false), "emptied, the picked file too");
     }
 
     #[test]

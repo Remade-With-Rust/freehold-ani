@@ -4,6 +4,7 @@
 static ALLOC: rusty_alloc_api::RustyAlloc = rusty_alloc_api::RustyAlloc;
 
 fn main() {
+    anicraft_engine::freehold::start_with_plugins_off();
     let argv: Vec<String> = std::env::args().skip(1).collect();
     // `--screenshot` is a desktop-app feature: hand over to the `anicraft` binary next to us.
     if argv.iter().any(|a| a == "--screenshot") {
@@ -23,9 +24,9 @@ fn main() {
 }
 
 fn delegate_to_desktop(argv: &[String]) -> i32 {
-    let exe = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join(format!("anicraft{}", std::env::consts::EXE_SUFFIX))));
+    let exe = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join(format!("freehold-ani{}", std::env::consts::EXE_SUFFIX))));
     let Some(exe) = exe.filter(|p| p.exists()) else {
-        eprintln!("error: --screenshot needs the AniCraft desktop app (`anicraft`) next to anicraft-cli; build it with `cargo build`");
+        eprintln!("error: --screenshot needs the Freehold Ani desktop app (`freehold-ani`) next to freehold-ani-cli; build it with `cargo build`");
         return 1;
     };
     match std::process::Command::new(&exe).args(argv).status() {
