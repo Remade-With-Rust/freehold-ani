@@ -16,6 +16,8 @@ pub mod zip;
 pub use import::{MAX_FLA_BYTES, Report, XflError, import_fla, import_fla_with_fonts, import_path, import_with, import_with_fonts};
 
 #[cfg(test)]
+mod package_path_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod text_tests;

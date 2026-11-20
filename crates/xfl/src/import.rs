@@ -1023,6 +1023,45 @@ fn looks_like_fla(path: &std::path::Path) -> bool {
     head.get(..n).is_some_and(|h| h.starts_with(b"PK\x03\x04") || h.starts_with(b"PK\x05\x06") || h.starts_with(&OLE_MAGIC))
 }
 
+/// Whether `p`, a path a package names for one of its own files (`LIBRARY/<href>`, `bin/<data>`),
+/// stays inside the package folder. Both `/` and `\` separate (Windows takes either), and a path is
+/// refused when it:
+///
+/// * is absolute or rooted (`/x`, `\x`), names a drive or a stream (any `:`), or another computer
+///   or a device namespace (`\\host\share`, `//host`, `\\?\`, `\\.\`, `\??\`), all of which start
+///   with a separator or hold a `:`;
+/// * has an empty component (`a//b`), or one Windows reads as the current or parent folder: `.`
+///   and `..`, and any name of only dots and spaces (`...`, `.. `), since Windows drops trailing
+///   dots and spaces from a name;
+/// * holds a control character, or (on Windows) names a reserved device (`CON`, `NUL`, `COM1`,
+///   `LPT1`, ..., with or without an extension).
+///
+/// Upstream split on `/` only, so `LIBRARY/..\..\x` read a file outside the package (release
+/// audit A9).
+pub(crate) fn inside_package(p: &str) -> bool {
+    if p.is_empty() || p.contains(':') || p.chars().any(char::is_control) {
+        return false;
+    }
+    p.split(['/', '\\']).all(|c| {
+        let name = c.trim_end_matches(['.', ' ']);
+        !name.is_empty() && !(cfg!(windows) && reserved_device(name))
+    })
+}
+
+/// A Windows device name, which opens the device whatever folder or extension it is given.
+fn reserved_device(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or(name).trim_end_matches(' ').to_ascii_uppercase();
+    match stem.as_str() {
+        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$" | "CLOCK$" => true,
+        s if s.len() == 4 && (s.starts_with("COM") || s.starts_with("LPT")) => s.as_bytes()[3].is_ascii_digit(),
+        _ => {
+            // COM¹-³ and LPT¹-³ (superscript digits), which Windows also reserves.
+            let s: Vec<char> = stem.chars().collect();
+            s.len() == 4 && (stem.starts_with("COM") || stem.starts_with("LPT")) && matches!(s[3], '\u{b9}' | '\u{b2}' | '\u{b3}')
+        }
+    }
+}
+
 /// Imports from disk: an XFL folder, its `.xfl` file (or any file in the folder, such as its
 /// `DOMDocument.xml`), or a `.fla` archive (recognised by its contents too, so a renamed one
 /// opens).
@@ -1037,8 +1076,8 @@ pub fn import_path(path: &std::path::Path) -> Result<(Document, Report), XflErro
     }
     let dir = if meta.is_dir() { path.to_path_buf() } else { path.parent().map(std::path::Path::to_path_buf).unwrap_or_default() };
     let read = |p: &str| -> Result<Option<Vec<u8>>, XflError> {
-        // Only plain relative paths inside the package.
-        if p.split('/').any(|c| c == ".." || c.is_empty()) || p.contains(':') {
+        // Only plain relative paths inside the package; anything else reads as missing.
+        if !inside_package(p) {
             return Ok(None);
         }
         let full = dir.join(p);
