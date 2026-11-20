@@ -258,7 +258,6 @@ dependencies = [
  "rff-codec-vorbis",
  "rff-core",
  "rff-format",
- "rff-format-mp3",
  "rff-format-ogg",
  "rusty_mp3",
 ]
@@ -3677,16 +3676,6 @@ dependencies = [
  "rff-core",
  "rff-format",
  "rff-subtitle",
-]
-
-[[package]]
-name = "rff-format-mp3"
-version = "0.6.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32093a91ccb28c41631d7c680dc83d05ae53ff7f41e84d1589725f687863e421"
-dependencies = [
- "rff-core",
- "rff-format",
 ]
 
 [[package]]

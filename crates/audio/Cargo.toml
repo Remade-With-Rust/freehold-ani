@@ -9,16 +9,16 @@ repository.workspace = true
 
 [dependencies]
 # Remade With Rust audio decoders (pure Rust, MIT OR Apache-2.0): MPEG audio Layers I, II and III
-# (rusty_mp3; raw Layer I/II framed by rff-format-mp3), and Ogg Vorbis (rusty_vorbis, through
-# rff-codec-vorbis, the pages read by rff-format-ogg). The rff-* crates move together, at the
-# version Freehold Sound -4 and Deck -4 pin (remade-ffmpeg 0.6.3), the same as the video muxers'.
+# (rusty_mp3, given only the frames minimp3's reader rule trusts: src/mp3.rs), and Ogg Vorbis
+# (rusty_vorbis, through rff-codec-vorbis, the pages read by rff-format-ogg). The rff-* crates move
+# together, at the version Freehold Sound -4 and Deck -4 pin (remade-ffmpeg 0.6.3), the same as the
+# video muxers'.
 rusty_mp3 = "1.1.0"
 rff-core = "0.6.3"
 rff-codec = "0.6.3"
 rff-codec-vorbis = "0.6.3"
 rff-format = "0.6.3"
 rff-format-ogg = "0.6.3"
-rff-format-mp3 = "0.6.3"
 
 [lints]
 workspace = true
