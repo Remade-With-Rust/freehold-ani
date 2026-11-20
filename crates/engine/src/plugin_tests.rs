@@ -131,7 +131,7 @@ fn a_failing_run_leaves_the_document_untouched() {
 #[test]
 fn plugins_cannot_reach_files_history_the_clipboard_or_other_plugins() {
     let dir = temp("policy");
-    let target = dir.join("stolen.anicraft");
+    let target = dir.join("stolen.free-ani");
     let save = format!(r#"{{"op":"command","id":"file.save","params":{{"path":"{}","confirm":true}}}}"#, target.display().to_string().replace('\\', "/"));
     let forbidden = [
         save.as_str(),

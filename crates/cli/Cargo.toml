@@ -1,6 +1,6 @@
 [package]
 name = "anicraft-cli"
-description = "AniCraft L4: headless CLI and JSON-lines control channel for agents and pipelines"
+description = "Freehold Ani L4: headless CLI and JSON-lines control channel for agents and pipelines"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,14 +8,14 @@ publish.workspace = true
 repository.workspace = true
 
 [[bin]]
-name = "anicraft-cli"
+name = "freehold-ani-cli"
 path = "src/main.rs"
 
 [lib]
 path = "src/lib.rs"
 
 [dependencies]
-rusty_alloc-api.workspace = true
+rusty_alloc-api = { workspace = true, features = ["secure"] }
 anicraft-doc.workspace = true
 anicraft-engine.workspace = true
 anicraft-render.workspace = true

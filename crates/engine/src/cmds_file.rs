@@ -198,7 +198,7 @@ pub(crate) fn open(s: &mut Session, p: &Value) -> Result<Value> {
 fn save(s: &mut Session, p: &Value) -> Result<Value> {
     let path = match opt_str(p, "path")? {
         Some(x) => PathBuf::from(x),
-        None => s.path.clone().ok_or_else(|| EngineError::Param("no file name yet: pass {\"path\": …}".into()))?,
+        None => crate::format::save_path_for(&s.path.clone().ok_or_else(|| EngineError::Param("no file name yet: pass {\"path\": …}".into()))?),
     };
     format::save(&s.doc, &path)?;
     s.path = Some(path.clone());
@@ -259,7 +259,7 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
         (drawing, s.doc.bitmaps.last().map(|b| b.id.0))
     };
     if drawing.is_empty() {
-        return Err(EngineError::State(format!("{} has no shapes AniCraft can import yet. {}", path.display(), drawing.report.summary())));
+        return Err(EngineError::State(format!("{} has no shapes Freehold Ani can import yet. {}", path.display(), drawing.report.summary())));
     }
     let stage = s.doc.stage;
     // `cx`/`cy` centre it on a point (a drop, ADR 0059); `x`/`y` give its top-left corner.
@@ -504,7 +504,7 @@ fn export_sprite_sheet(s: &mut Session, p: &Value) -> Result<Value> {
     let atlas = json!({
         "frames": map,
         "meta": {
-            "app": "AniCraft",
+            "app": "Freehold Ani",
             "version": env!("CARGO_PKG_VERSION"),
             "image": image,
             "format": "RGBA8888",
@@ -659,7 +659,7 @@ fn export_lottie(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(EngineError::Param("'to' must not be before 'from'".into()));
     }
     let background = opt_bool(p, "background")?.unwrap_or(false);
-    let name: String = path.file_stem().map_or_else(|| "AniCraft".into(), |n| n.to_string_lossy().chars().take(128).collect());
+    let name: String = path.file_stem().map_or_else(|| "Freehold Ani".into(), |n| n.to_string_lossy().chars().take(128).collect());
     let out = anicraft_render::lottie::to_lottie(&s.doc, &name, from, to, background);
     crate::vfs::write(&path, out.json.as_bytes())?;
     let summary = if out.report.is_empty() {
@@ -674,7 +674,7 @@ fn export_lottie(s: &mut Session, p: &Value) -> Result<Value> {
 /// (see `anicraft_render::html`, ADR 0028).
 fn export_html(s: &mut Session, p: &Value) -> Result<Value> {
     let path = PathBuf::from(str_req(p, "path")?);
-    let stem: String = path.file_stem().map_or_else(|| "AniCraft movie".into(), |n| n.to_string_lossy().chars().take(128).collect());
+    let stem: String = path.file_stem().map_or_else(|| "Freehold Ani movie".into(), |n| n.to_string_lossy().chars().take(128).collect());
     let title = match opt_str(p, "title")? {
         Some(t) if t.chars().count() > 256 => return Err(EngineError::Param("param 'title' is at most 256 characters".into())),
         Some(t) if !t.trim().is_empty() => t.to_string(),

@@ -133,7 +133,7 @@ fn file(dir: &Path, id: &str, ext: &str) -> PathBuf {
 
 /// The recovery copy of session `id` in `dir`.
 pub fn document_path(dir: &Path, id: &str) -> PathBuf {
-    file(dir, id, "anicraft")
+    file(dir, id, crate::format::EXTENSION)
 }
 
 /// Writes `bytes` to `path` atomically: a temp file beside it, flushed to disk, renamed over it.
@@ -202,7 +202,7 @@ pub fn write(dir: &Path, id: &str, doc: &Document, meta: &RecoveryMeta) -> Resul
 pub fn clear(dir: &Path, id: &str) -> Result<usize> {
     check_id(id)?;
     let mut n = 0;
-    for ext in ["anicraft", "json", "anicraft.tmp", "json.tmp"] {
+    for ext in ["free-ani", "anicraft", "json", "free-ani.tmp", "anicraft.tmp", "json.tmp"] {
         if std::fs::remove_file(file(dir, id, ext)).is_ok() {
             n += 1;
         }
@@ -246,7 +246,7 @@ pub fn scan(dir: &Path, own: Option<&str>) -> Vec<Entry> {
         .flatten()
         .filter_map(|e| {
             let name = e.file_name();
-            let id = name.to_str()?.strip_suffix(".anicraft")?.to_string();
+            let id = name.to_str()?.strip_suffix(".free-ani")?.to_string();
             // Ours only: a session's lock or description sits beside its copy (a document the
             // user saved into this folder has neither).
             let ours = file(dir, &id, "lock").is_file() || file(dir, &id, "json").is_file();
@@ -266,7 +266,7 @@ pub fn scan(dir: &Path, own: Option<&str>) -> Vec<Entry> {
 pub fn find(dir: &Path, id: &str) -> Result<Entry> {
     check_id(id)?;
     if is_live(dir, id) {
-        return Err(EngineError::State("that document is open in another AniCraft window; it is still being autosaved there".into()));
+        return Err(EngineError::State("that document is open in another Freehold Ani window; it is still being autosaved there".into()));
     }
     let document = document_path(dir, id);
     let ours = file(dir, id, "lock").is_file() || file(dir, id, "json").is_file();
@@ -519,7 +519,7 @@ mod tests {
     fn write_is_atomic_and_round_trips() {
         let dir = tmp("write");
         let doc = sample::demo();
-        let meta = RecoveryMeta::describe("s1", &doc, Some(Path::new("/work/walk.anicraft")));
+        let meta = RecoveryMeta::describe("s1", &doc, Some(Path::new("/work/walk.free-ani")));
         let st = write(&dir, "s1", &doc, &meta).unwrap();
         assert!(st.bytes > 0);
         // No temp files survive a write.
@@ -527,10 +527,10 @@ mod tests {
         assert!(names.iter().all(|n| !n.ends_with(".tmp")), "{names:?}");
         let (back, m) = load(&dir, "s1").unwrap();
         assert_eq!(back, doc);
-        assert_eq!(m.name, "walk.anicraft");
-        assert_eq!(m.original.as_deref(), Some(Path::new("/work/walk.anicraft")));
+        assert_eq!(m.name, "walk.free-ani");
+        assert_eq!(m.original.as_deref(), Some(Path::new("/work/walk.free-ani")));
         // A crash mid-write (a temp file left half-written) keeps the previous copy intact.
-        std::fs::write(dir.join("s1.anicraft.tmp"), b"{\"format\":\"anica").unwrap();
+        std::fs::write(dir.join("s1.free-ani.tmp"), b"{\"format\":\"anica").unwrap();
         assert_eq!(load(&dir, "s1").unwrap().0, doc);
         assert_eq!(scan(&dir, None).len(), 1, "temp files are not entries");
         // The next write replaces both.
@@ -546,7 +546,7 @@ mod tests {
         let dir = tmp("own");
         std::fs::create_dir_all(&dir).unwrap();
         // A user who saved their document inside the recovery folder under a session-like name.
-        let theirs = dir.join("mine.anicraft");
+        let theirs = dir.join("mine.free-ani");
         std::fs::write(&theirs, b"precious").unwrap();
         let meta = RecoveryMeta::describe("mine", &Document::default(), Some(&theirs));
         assert!(write(&dir, "mine", &Document::default(), &meta).is_err());
@@ -595,15 +595,15 @@ mod tests {
     #[test]
     fn garbage_in_the_folder_is_ignored_or_reported() {
         let dir = tmp("garbage");
-        std::fs::create_dir_all(dir.join("folder.anicraft")).unwrap();
-        std::fs::write(dir.join("bad id.anicraft"), b"x").unwrap();
-        std::fs::write(dir.join("broken.anicraft"), b"not json").unwrap();
+        std::fs::create_dir_all(dir.join("folder.free-ani")).unwrap();
+        std::fs::write(dir.join("bad id.free-ani"), b"x").unwrap();
+        std::fs::write(dir.join("broken.free-ani"), b"not json").unwrap();
         std::fs::write(dir.join("broken.json"), b"{{{").unwrap();
         // A user's own document saved into the folder is not a recovery copy, and is never
         // discarded as one.
-        std::fs::write(dir.join("mine.anicraft"), b"precious").unwrap();
+        std::fs::write(dir.join("mine.free-ani"), b"precious").unwrap();
         assert!(discard(&dir, "mine").is_err());
-        assert_eq!(std::fs::read(dir.join("mine.anicraft")).unwrap(), b"precious");
+        assert_eq!(std::fs::read(dir.join("mine.free-ani")).unwrap(), b"precious");
         let found = scan(&dir, None);
         assert_eq!(found.len(), 1, "{found:?}");
         assert_eq!(found[0].meta.name, "Untitled");
@@ -642,11 +642,11 @@ mod tests {
         let a = Autosaver::start(SessionLock::acquire(&dir).unwrap()).unwrap();
         let mut doc = sample::demo();
         doc.stage.width = 640;
-        let out = a.finish(Some((doc.clone(), Some(PathBuf::from("/w/a.anicraft")))));
+        let out = a.finish(Some((doc.clone(), Some(PathBuf::from("/w/a.free-ani")))));
         assert!(out.iter().any(|o| matches!(o, Outcome::Written { .. })), "{out:?}");
         let found = scan(&dir, None);
         assert_eq!(found.len(), 1);
-        assert_eq!(found[0].meta.name, "a.anicraft");
+        assert_eq!(found[0].meta.name, "a.free-ani");
         assert_eq!(load(&dir, &found[0].session).unwrap().0.stage.width, 640);
         let _ = std::fs::remove_dir_all(&dir);
     }

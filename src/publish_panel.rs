@@ -794,7 +794,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("anicraft-publish-ui-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        app.run("file.save", json!({"path": dir.join("walk.anicraft").display().to_string()}));
+        app.run("file.save", json!({"path": dir.join("walk.free-ani").display().to_string()}));
         (app, ctx, dir)
     }
 

@@ -75,12 +75,12 @@ fn windows_icon() {
         return;
     }
     let mut res = winresource::WindowsResource::new();
-    res.set_icon("assets/app-icon/anicraft.ico").set("ProductName", "AniCraft").set("FileDescription", "AniCraft 2D vector animation studio");
+    res.set_icon("assets/app-icon/anicraft.ico").set("ProductName", "Freehold Ani").set("CompanyName", "Freehold").set("LegalCopyright", "Copyright (c) 2026 ArtCraft Team and the AniCraft contributors, and the Freehold Ani contributors. MIT OR Apache-2.0.").set("FileDescription", "Freehold Ani 2D vector animation studio");
     if let Err(e) = res.compile() {
         if required("ANICRAFT_REQUIRE_WINRES") {
-            fail(&format!("ANICRAFT_REQUIRE_WINRES=1 but anicraft.exe's icon and version resource could not be embedded: {e}"));
+            fail(&format!("ANICRAFT_REQUIRE_WINRES=1 but freehold-ani.exe's icon and version resource could not be embedded: {e}"));
         }
-        println!("cargo:warning=anicraft.exe built without its icon: {e}");
+        println!("cargo:warning=freehold-ani.exe built without its icon: {e}");
     }
 }
 

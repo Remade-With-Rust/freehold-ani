@@ -198,7 +198,7 @@ fn restore(app: &mut App, id: String) {
             app.recovery.discarded(&id);
             return;
         };
-        let name = meta.original.as_deref().and_then(std::path::Path::file_name).map_or_else(|| "Untitled.anicraft".to_string(), |n| n.to_string_lossy().into_owned()); // i18n-exempt: a file name
+        let name = meta.original.as_deref().and_then(std::path::Path::file_name).map_or_else(|| "Untitled.free-ani".to_string(), |n| n.to_string_lossy().into_owned()); // i18n-exempt: a file name
         let path = std::path::Path::new(RESTORED_DIR).join(&id).join(&name);
         match anicraft_engine::vfs::put(&path, json.into_bytes()) {
             Ok(()) => app.request("file.open", json!({"path": path.display().to_string(), "unsaved": true, "untitled": meta.original.is_none()})),
@@ -244,7 +244,7 @@ pub fn tick(app: &mut App, ctx: &egui::Context) {
             }
             Outcome::Failed { error, .. } => {
                 if !app.recovery.failed {
-                    app.status_err(tr!("Autosave failed: {error}. Save your work to be safe; AniCraft will keep trying.", error = error));
+                    app.status_err(tr!("Autosave failed: {error}. Save your work to be safe; Freehold Ani will keep trying.", error = error));
                 }
                 app.recovery.failed = true;
                 app.recovery.written = None;
@@ -317,9 +317,9 @@ pub fn sample_entries() -> Vec<Entry> {
         meta: recovery::RecoveryMeta { name: name.into(), original: original.map(PathBuf::from), saved_at: now.saturating_sub(age), frames, scenes, ..Default::default() },
         bytes: 0,
     };
-    let walk = if crate::platform::OS == crate::platform::Os::Windows { "C:\\Users\\you\\Documents\\walk-cycle.anicraft" } else { "/home/you/Documents/walk-cycle.anicraft" };
+    let walk = if crate::platform::OS == crate::platform::Os::Windows { "C:\\Users\\you\\Documents\\walk-cycle.free-ani" } else { "/home/you/Documents/walk-cycle.free-ani" };
     // i18n-exempt: document names, as the engine records them
-    vec![entry("sample-1", "walk-cycle.anicraft", Some(walk), 240, 48, 2), entry("sample-2", "Untitled", None, 3 * 3600, 120, 1)]
+    vec![entry("sample-1", "walk-cycle.free-ani", Some(walk), 240, 48, 2), entry("sample-2", "Untitled", None, 3 * 3600, 120, 1)]
 }
 
 enum Act {
@@ -355,8 +355,8 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
         .show(ctx, |ui| {
             ui.set_width(520.0);
             let lead = trn!(
-                "AniCraft didn't close properly last time. This document had changes that weren't saved:",
-                "AniCraft didn't close properly last time. These documents had changes that weren't saved:",
+                "Freehold Ani didn't close properly last time. This document had changes that weren't saved:",
+                "Freehold Ani didn't close properly last time. These documents had changes that weren't saved:",
                 n
             );
             ui.label(text(Type::Body, lead).color(T.text_dim));
@@ -461,11 +461,11 @@ mod tests {
     #[test]
     fn restored_browser_copies_are_recognized() {
         let open = |path: &str| json!({"path": path, "unsaved": true});
-        assert_eq!(restored_session("file.open", &open("recovered/web-1a-2b/walk.anicraft")).as_deref(), Some("web-1a-2b"));
-        assert_eq!(restored_session("file.open", &json!({"path": "recovered/web-1/walk.anicraft"})), None, "an ordinary open");
-        assert_eq!(restored_session("file.open", &open("walk.anicraft")), None);
+        assert_eq!(restored_session("file.open", &open("recovered/web-1a-2b/walk.free-ani")).as_deref(), Some("web-1a-2b"));
+        assert_eq!(restored_session("file.open", &json!({"path": "recovered/web-1/walk.free-ani"})), None, "an ordinary open");
+        assert_eq!(restored_session("file.open", &open("walk.free-ani")), None);
         assert_eq!(restored_session("file.open", &open("recovered/../x/y")), None);
-        assert_eq!(restored_session("file.save", &open("recovered/web-1/walk.anicraft")), None);
+        assert_eq!(restored_session("file.save", &open("recovered/web-1/walk.free-ani")), None);
     }
 
     #[test]

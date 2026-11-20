@@ -53,6 +53,9 @@ impl ScriptHost for ScriptRunner<'_> {
 
     fn run(&mut self, script: &PluginScript, cx: &ScriptContext<'_>) -> ScriptRun {
         let fail = |msg: String| ScriptRun { actions: Vec::new(), output: vec![msg] };
+        if !crate::freehold::plugins_on() {
+            return fail(crate::freehold::OFF.to_string());
+        }
         let Some(p) = self.plugins.get(&script.id) else { return fail(format!("Frame script: no plug-in “{}” is installed", script.id)) };
         let m = p.manifest();
         if m.kind != Kind::FrameScript {

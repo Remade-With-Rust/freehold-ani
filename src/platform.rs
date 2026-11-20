@@ -115,11 +115,11 @@ pub fn shortcut_label_for(os: Os, s: &str, glyphs: bool) -> String {
 pub fn config_dir() -> Option<PathBuf> {
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     match OS {
-        Os::Windows => env("APPDATA").map(|p| p.join("AniCraft")),
-        Os::Mac => env("HOME").map(|p| p.join("Library").join("Application Support").join("AniCraft")), // i18n-exempt: folder names
+        Os::Windows => env("APPDATA").map(|p| p.join("Freehold Ani")),
+        Os::Mac => env("HOME").map(|p| p.join("Library").join("Application Support").join("Freehold Ani")), // i18n-exempt: folder names
         // A web page has no folders: settings go to browser storage (`load_settings`).
         Os::Web => None,
-        Os::Linux | Os::Other => env("XDG_CONFIG_HOME").or_else(|| env("HOME").map(|h| h.join(".config"))).map(|p| p.join("anicraft")),
+        Os::Linux | Os::Other => env("XDG_CONFIG_HOME").or_else(|| env("HOME").map(|h| h.join(".config"))).map(|p| p.join("freehold-ani")),
     }
 }
 
@@ -210,7 +210,7 @@ pub fn plugins_dir() -> Option<PathBuf> {
 
 /// The app id, one value everywhere (ADR 0026): the window's Wayland app_id and X11 class, the
 /// Linux desktop entry, AppStream and MIME package names, the Flatpak id and the macOS bundle id.
-pub const APP_ID: &str = "ai.storyteller.anicraft";
+pub const APP_ID: &str = "network.mata.freehold.ani";
 
 /// Main-window chrome. macOS gets the unified look (content under a transparent title bar,
 /// traffic lights over our menu row); Windows and Linux keep their native frames.
@@ -269,9 +269,9 @@ pub fn filters(cmd: &str) -> (&'static str, &'static [&'static str]) {
         "file.export_sprite_sheet" => (tr_noop!("PNG sprite sheet"), &["png"]),
         "file.export_video" => (tr_noop!("Video (WebM or MP4)"), &["webm", "mp4"]),
         // Opening also imports .fla archives and .xfl packages.
-        "file.open" => (tr_noop!("Documents"), &["anicraft", "fla", "xfl"]),
+        "file.open" => (tr_noop!("Documents"), &["free-ani", "anicraft", "fla", "xfl"]),
         "plugin.install" => (tr_noop!("WebAssembly plug-in"), &["wasm"]),
-        _ => (tr_noop!("AniCraft document"), &["anicraft"]),
+        _ => (tr_noop!("Freehold Ani document"), &["free-ani"]),
     }
 }
 

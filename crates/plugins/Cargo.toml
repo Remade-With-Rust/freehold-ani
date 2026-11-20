@@ -1,6 +1,6 @@
 [package]
 name = "anicraft-plugins"
-description = "AniCraft L0: sandboxed WebAssembly plug-ins, a resource-limited wasmi host for the AniCraft plug-in ABI"
+description = "Freehold Ani L0: sandboxed WebAssembly plug-ins, a resource-limited wasmi host for the Freehold Ani plug-in ABI"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

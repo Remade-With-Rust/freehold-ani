@@ -7,13 +7,13 @@
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleDisplayName</key>
-  <string>AniCraft</string>
+  <string>Freehold Ani</string>
   <key>CFBundleName</key>
-  <string>AniCraft</string>
+  <string>Freehold Ani</string>
   <key>CFBundleExecutable</key>
-  <string>AniCraft</string>
+  <string>Freehold Ani</string>
   <key>CFBundleIdentifier</key>
-  <string>ai.storyteller.anicraft</string>
+  <string>network.mata.freehold.ani</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundlePackageType</key>
@@ -24,12 +24,12 @@
   <string>@SHORT_VERSION@</string>
   <key>CFBundleVersion</key>
   <string>@SHORT_VERSION@</string>
-  <key>AniCraftVersion</key>
+  <key>FreeholdVersion</key>
   <string>@VERSION@</string>
-  <key>AniCraftBuildCommit</key>
+  <key>FreeholdBuildCommit</key>
   <string>@BUILD_SHA@</string>
   <key>CFBundleIconFile</key>
-  <string>AniCraft</string>
+  <string>Freehold Ani</string>
   <key>LSApplicationCategoryType</key>
   <string>public.app-category.graphics-design</string>
   <!-- Must match MACOSX_DEPLOYMENT_TARGET in package.sh. Big Sur is the first release on
@@ -43,23 +43,23 @@
   <key>NSRequiresAquaSystemAppearance</key>
   <false/>
   <key>NSHumanReadableCopyright</key>
-  <string>Copyright © 2026 ArtCraft Team and the AniCraft contributors. MIT OR Apache-2.0.</string>
+  <string>Copyright (c) 2026 ArtCraft Team and the AniCraft contributors, and the Freehold Ani contributors. MIT OR Apache-2.0.</string>
 
-  <!-- AniCraft's own format: a JSON document (crates/engine/src/format.rs). -->
+  <!-- Freehold Ani's own format: a JSON document (crates/engine/src/format.rs). -->
   <key>UTExportedTypeDeclarations</key>
   <array>
     <dict>
       <key>UTTypeIdentifier</key>
-      <string>ai.storyteller.anicraft.document</string>
+      <string>network.mata.freehold.ani.document</string>
       <key>UTTypeDescription</key>
-      <string>AniCraft Document</string>
+      <string>Freehold Ani Document</string>
       <key>UTTypeConformsTo</key>
       <array>
         <string>public.data</string>
         <string>public.content</string>
       </array>
       <key>UTTypeIconFile</key>
-      <string>AniCraft</string>
+      <string>Freehold Ani</string>
       <key>UTTypeTagSpecification</key>
       <dict>
         <key>public.filename-extension</key>
@@ -69,13 +69,13 @@
       </dict>
     </dict>
   </array>
-  <!-- Formats AniCraft opens as an untitled import (ADR 0009). Imported, so the system's own
+  <!-- Formats Freehold Ani opens as an untitled import (ADR 0009). Imported, so the system's own
        declaration wins when another app declares them. -->
   <key>UTImportedTypeDeclarations</key>
   <array>
     <dict>
       <key>UTTypeIdentifier</key>
-      <string>ai.storyteller.anicraft.fla</string>
+      <string>network.mata.freehold.ani.fla</string>
       <key>UTTypeDescription</key>
       <string>FLA Document</string>
       <key>UTTypeConformsTo</key>
@@ -88,7 +88,7 @@
     </dict>
     <dict>
       <key>UTTypeIdentifier</key>
-      <string>ai.storyteller.anicraft.xfl</string>
+      <string>network.mata.freehold.ani.xfl</string>
       <key>UTTypeDescription</key>
       <string>XFL Document</string>
       <key>UTTypeConformsTo</key>
@@ -105,18 +105,18 @@
   <array>
     <dict>
       <key>CFBundleTypeName</key>
-      <string>AniCraft Document</string>
+      <string>Freehold Ani Document</string>
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
       <key>LSHandlerRank</key>
       <string>Owner</string>
       <key>CFBundleTypeIconFile</key>
-      <string>AniCraft</string>
+      <string>Freehold Ani</string>
       <key>LSItemContentTypes</key>
-      <array><string>ai.storyteller.anicraft.document</string></array>
+      <array><string>network.mata.freehold.ani.document</string></array>
     </dict>
     <dict>
-      <!-- Viewer: AniCraft reads these and never writes them back. -->
+      <!-- Viewer: Freehold Ani reads these and never writes them back. -->
       <key>CFBundleTypeName</key>
       <string>Animation Document</string>
       <key>CFBundleTypeRole</key>
@@ -125,8 +125,8 @@
       <string>Alternate</string>
       <key>LSItemContentTypes</key>
       <array>
-        <string>ai.storyteller.anicraft.fla</string>
-        <string>ai.storyteller.anicraft.xfl</string>
+        <string>network.mata.freehold.ani.fla</string>
+        <string>network.mata.freehold.ani.xfl</string>
       </array>
     </dict>
   </array>

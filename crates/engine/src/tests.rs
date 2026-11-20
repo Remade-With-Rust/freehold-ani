@@ -184,7 +184,7 @@ fn overwriting_files_needs_confirmation() {
     assert!(s.execute("file.export_png", &p).is_err());
     run(&mut s, "file.export_png", json!({"path": png.display().to_string(), "scale": 0.1, "confirm": true}));
     // saving over the document's own file is a normal save
-    let doc = dir.join("d.anicraft");
+    let doc = dir.join("d.free-ani");
     run(&mut s, "file.save_as", json!({"path": doc.display().to_string()}));
     assert!(s.confirmation("file.save", &json!({"path": doc.display().to_string()})).is_none());
     let mut t = Session::default();
@@ -501,7 +501,7 @@ fn pick_selects_topmost() {
 fn save_load_round_trip() {
     let dir = std::env::temp_dir().join(format!("anicraft-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("demo.anicraft");
+    let path = dir.join("demo.free-ani");
     let mut s = Session::new(sample::demo());
     run(&mut s, "file.save", json!({"path": path.display().to_string()}));
     let mut t = Session::default();
@@ -821,7 +821,7 @@ fn file_commands_reject_bad_params() {
     for id in ["file.open", "file.save", "file.export_png", "file.export_png_sequence"] {
         assert!(s.execute(id, &json!({"path": 5, "dir": []})).is_err(), "{id}");
     }
-    assert!(s.execute("file.open", &json!({"path": "/definitely/not/here.anicraft"})).is_err());
+    assert!(s.execute("file.open", &json!({"path": "/definitely/not/here.free-ani"})).is_err());
     assert!(s.execute("file.new", &json!({"width": 0})).is_err());
     assert!(s.execute("no.such.command", &json!({})).is_err());
 }
@@ -837,7 +837,7 @@ fn crash_recovery_round_trip() {
     let dir = std::env::temp_dir().join(format!("anicraft-crash-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let original = dir.join("walk.anicraft");
+    let original = dir.join("walk.free-ani");
     let d = dir.display().to_string();
 
     // Session 1: saves, keeps working, autosaves in the background, then "crashes".
@@ -865,7 +865,7 @@ fn crash_recovery_round_trip() {
     let list = run(&mut s2, "file.recovery_list", json!({"dir": d}));
     let docs = list["documents"].as_array().unwrap();
     assert_eq!(docs.len(), 1, "{list}");
-    assert_eq!(docs[0]["name"], "walk.anicraft");
+    assert_eq!(docs[0]["name"], "walk.free-ani");
     assert_eq!(docs[0]["original_newer"], false);
     let id = docs[0]["session"].as_str().unwrap().to_string();
 
@@ -895,7 +895,7 @@ fn recovery_never_replaces_a_newer_original() {
     let dir = std::env::temp_dir().join(format!("anicraft-crash-newer-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let original = dir.join("a.anicraft");
+    let original = dir.join("a.free-ani");
     let d = dir.display().to_string();
     let mut s = Session::new(sample::demo());
     s.path = Some(original.clone());
@@ -1357,7 +1357,7 @@ fn opening_an_xfl_folder_imports_it_untitled() {
         s.select_only([text.id]);
         run(&mut s, "text.edit", json!({"text": "Hello again"}));
         // Saved and opened again, it is the same text.
-        let file = dir.join("imported.anicraft");
+        let file = dir.join("imported.free-ani");
         run(&mut s, "file.save", json!({"path": file.display().to_string()}));
         let mut back = Session::default();
         run(&mut back, "file.open", json!({"path": file.display().to_string()}));
@@ -1620,7 +1620,7 @@ fn scenes_play_in_order_edit_separately_and_survive_save_and_undo() {
     // Save and load keep the scenes; a sequence export covers the whole movie.
     let dir = std::env::temp_dir().join(format!("anicraft-scenes-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("two.anicraft");
+    let path = dir.join("two.free-ani");
     run(&mut s, "file.save", json!({"path": path.display().to_string()}));
     let mut t = Session::default();
     run(&mut t, "file.open", json!({"path": path.display().to_string()}));
@@ -1899,7 +1899,7 @@ fn images_import_as_bitmaps_render_save_and_export() {
     assert!(c[0] > 0.9 && c[1] < 0.1, "red: {c:?}");
 
     // Bitmaps save and load, and SVG export embeds each image once.
-    let doc_path = dir.join("pics.anicraft");
+    let doc_path = dir.join("pics.free-ani");
     run(&mut s, "file.save", json!({"path": doc_path.display().to_string()}));
     let back = crate::format::load(&doc_path).unwrap();
     assert_eq!(back.bitmaps.len(), 2);
@@ -1997,7 +1997,7 @@ fn html_export_writes_one_page_that_holds_the_interactive_movie() {
     let html = std::fs::read_to_string(&path).unwrap();
     assert_eq!(v["bytes"].as_u64(), Some(html.len() as u64));
     assert!(html.starts_with("<!DOCTYPE html>") && html.contains("<title>menu</title>"), "the title defaults to the file name");
-    assert!(html.contains("\"op\":\"goto_and_play\"") && html.contains("new AniCraft.Player"), "actions and the player are in the page");
+    assert!(html.contains("\"op\":\"goto_and_play\"") && html.contains("new FreeholdAni.Player"), "actions and the player are in the page");
     assert_eq!((v["scenes"].as_u64(), v["frames"].as_u64()), (Some(1), Some(u64::from(s.doc.frame_count()))));
     assert!(v["timelines"].as_u64().unwrap() >= 3, "the scene, the button and the spinner: {v}");
     assert_eq!(v["report"], "");
@@ -2070,7 +2070,7 @@ fn text_lays_out_renders_edits_saves_and_breaks_apart() {
     // Text saves with its outlines, and breaks apart into the same shape.
     let dir = std::env::temp_dir().join(format!("anicraft-text-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("t.anicraft");
+    let path = dir.join("t.free-ani");
     run(&mut s, "file.save", json!({"path": path.display().to_string()}));
     let back = crate::format::load(&path).unwrap();
     assert_eq!(back, s.doc);
