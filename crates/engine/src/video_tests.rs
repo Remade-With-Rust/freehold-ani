@@ -29,6 +29,8 @@ pub(crate) struct Decoded {
     pub audio: Vec<f32>,
     pub has_audio: bool,
     pub keyframes: usize,
+    /// The index of each video packet the container marks as a key frame.
+    pub key_at: Vec<usize>,
 }
 
 fn tight(plane: &[u8], stride: usize, w: usize, h: usize) -> Vec<u8> {
@@ -93,6 +95,7 @@ pub(crate) fn decode_file(path: &Path) -> Decoded {
     }
     Decoded {
         keyframes: vpk.iter().filter(|p| p.flags.keyframe).count(),
+        key_at: vpk.iter().enumerate().filter(|(_, p)| p.flags.keyframe).map(|(i, _)| i).collect(),
         first_video_pts: vpk.first().and_then(|p| p.pts),
         first_audio_pts: apk.first().and_then(|p| p.pts),
         has_audio: !apk.is_empty(),
@@ -206,8 +209,9 @@ fn the_sound_track_is_in_time_and_the_right_length() {
         match kind {
             // WebM trims both ends exactly (pre-skip, DiscardPadding).
             Kind::WebM => assert_eq!(n, 48_000, "{name}: length"),
-            // MP4: the priming is trimmed; the tail keeps the encoder's last frame (rff's MP4
-            // muxer takes no caller edit list, remade_ffmpeg_rs#114), under one AAC frame.
+            // MP4: the priming is trimmed; the tail keeps the encoder's last frame, under one AAC
+            // frame. (rff-format-mp4 0.6 takes a caller edit list, but its movie timescale is fixed
+            // at 1000, so a tail trim would round to 1 ms: remade_ffmpeg_rs#114. Not used.)
             _ => assert!((48_000..48_000 + 1024).contains(&n), "{name}: length {n}"),
         }
         let snr = {
@@ -223,27 +227,87 @@ fn the_sound_track_is_in_time_and_the_right_length() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Ani's own moov-moving glue is gone: rff-format-mp4 0.6's `movflags=+faststart` writes `moov`
+/// first. The same frames muxed without the option (moov last, rff's default) decode to the same
+/// pictures, and the sound's priming trim survives the reordering.
 #[test]
-fn faststart_moves_moov_and_keeps_the_file_readable() {
+fn mp4_and_mov_are_written_with_moov_first_by_rff() {
     let dir = temp_dir("faststart");
-    let src = dir.join("plain.mp4");
-    let mut w = Writer::create(&src, Settings::new(Kind::Mp4, 32, 32, 24.0), None).unwrap();
-    for k in 0..10u8 {
-        w.push_rgba(&vec![k * 20; 32 * 32 * 4]).unwrap();
+    let sound = test_sound(12_000);
+    for (kind, name) in [(Kind::Mp4, "fast.mp4"), (Kind::Mov, "fast.mov")] {
+        let fast = dir.join(name);
+        let mut w = Writer::create(&fast, Settings::new(kind, 32, 32, 24.0), Some(&sound)).unwrap();
+        assert!(w.faststart(), "{name}: the muxer takes movflags=+faststart");
+        for k in 0..10u8 {
+            w.push_rgba(&vec![k * 20; 32 * 32 * 4]).unwrap();
+        }
+        w.finish().unwrap();
+        let bytes = std::fs::read(&fast).unwrap();
+        assert!(moov_first(&bytes), "{name}: moov before mdat");
+        let d = decode_file(&fast);
+        assert_eq!(d.frames.len(), 10);
+        assert_eq!(d.first_audio_pts, Some(-video::AAC_PRIMING), "{name}: the priming is timed before 0");
+        assert_eq!(lag(&sound, &d.audio, 2000), 0, "{name}: in time");
+        // The same packets muxed by rff without the option: moov last, the same pictures.
+        let plain = dir.join(format!("plain-{name}"));
+        remux(&fast, &plain, kind == Kind::Mov);
+        assert!(!moov_first(&std::fs::read(&plain).unwrap()), "rff's default writes moov last");
+        let p = decode_file(&plain);
+        assert!(p.frames.len() == 10 && p.frames.iter().zip(&d.frames).all(|(x, y)| x.2 == y.2 && x.3 == y.3 && x.4 == y.4), "{name}: the same pictures");
+        assert_eq!(p.audio, d.audio, "{name}: the same sound");
     }
-    w.finish().unwrap();
-    let before = std::fs::read(&src).unwrap();
-    assert!(!moov_first(&before), "rff writes moov last");
-    let fast = dir.join("fast.mp4");
-    assert!(video::faststart(&src, &fast).unwrap());
-    let after = std::fs::read(&fast).unwrap();
-    assert!(moov_first(&after));
-    assert_eq!(after.len(), before.len());
-    let (a, b) = (decode_file(&src), decode_file(&fast));
-    assert_eq!(a.frames.len(), 10);
-    assert!(a.frames.iter().zip(&b.frames).all(|(x, y)| x.2 == y.2 && x.3 == y.3 && x.4 == y.4), "the same pictures");
-    // A file already in that order (or not an MP4) is left alone.
-    assert!(!video::faststart(&fast, &dir.join("again.mp4")).unwrap());
+    // WebM has no moov.
+    let w = Writer::create(&dir.join("x.webm"), Settings::new(Kind::WebM, 32, 32, 24.0), None).unwrap();
+    assert!(!w.faststart());
+    drop(w);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Copies an MP4's packets into a new MP4 written with rff's default layout (moov last).
+fn remux(src: &Path, dst: &Path, mov: bool) {
+    let mut reg = rff_format::FormatRegistry::new();
+    rff_format_mp4::register(&mut reg);
+    let name = if mov { "mov" } else { "mp4" };
+    let mut dmx = reg.open_demuxer_seekable(name, Box::new(std::fs::File::open(src).unwrap())).unwrap();
+    let streams = dmx.read_header().unwrap();
+    let mut mux = reg.open_muxer_seekable(name, Box::new(std::fs::File::create(dst).unwrap())).unwrap();
+    mux.write_header(&streams).unwrap();
+    while let Ok(p) = dmx.read_packet() {
+        mux.write_packet(&p).unwrap();
+    }
+    mux.write_trailer().unwrap();
+}
+
+/// rusty_vp9's `keyframe_interval` (0.3) replaces Ani's restart of the VP9 stream every 250 frames:
+/// a key frame at 0, 250 and 500, and every frame decodes. H.264's GOP is the same length.
+#[test]
+fn a_key_frame_comes_every_250_frames_in_both_codecs() {
+    let dir = temp_dir("keyint");
+    let n = 2 * video::KEYINT as usize + 3;
+    for (kind, name) in [(Kind::WebM, "k.webm"), (Kind::Mp4, "k.mp4")] {
+        let out = dir.join(name);
+        let mut w = Writer::create(&out, Settings::new(kind, 16, 16, 24.0), None).unwrap();
+        for k in 0..n {
+            // A small moving pattern, so P frames carry something.
+            let rgba: Vec<u8> = (0..16 * 16).flat_map(|i| {
+                let v = (((i % 16) + k) % 16 * 16) as u8;
+                [v, 255 - v, 128, 255]
+            }).collect();
+            w.push_rgba(&rgba).unwrap();
+        }
+        assert_eq!(w.finish().unwrap(), n as u32);
+        let d = decode_file(&out);
+        assert_eq!(d.frames.len(), n, "{name}: every frame decodes");
+        if kind == Kind::WebM {
+            assert_eq!(d.key_at, vec![0, 250, 500], "{name}: key frames");
+        } else {
+            // rusty_h264 also starts a GOP at a scene cut (this pattern wraps every 16 frames), as
+            // x264 does: a key frame first, and never more than 250 frames apart.
+            assert_eq!(d.key_at.first(), Some(&0), "{name}");
+            let gaps: Vec<usize> = d.key_at.windows(2).map(|w| w[1] - w[0]).chain(std::iter::once(n - d.key_at.last().unwrap())).collect();
+            assert!(gaps.iter().all(|&g| g <= video::KEYINT as usize), "{name}: key frames at {:?}", d.key_at);
+        }
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 

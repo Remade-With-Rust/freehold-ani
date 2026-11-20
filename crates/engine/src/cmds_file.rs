@@ -575,6 +575,9 @@ fn export_video(s: &mut Session, p: &Value) -> Result<Value> {
             break;
         }
     }
+    // MP4: the index (moov) is written in front, so the file plays while it downloads (upstream's
+    // `+faststart`, now rff-format-mp4's own).
+    let faststart = writer.faststart();
     let result = match failure {
         Some(e) => {
             drop(writer);
@@ -589,25 +592,7 @@ fn export_video(s: &mut Session, p: &Value) -> Result<Value> {
             return Err(e);
         }
     };
-    // MP4: the index (moov) goes in front, so the file plays while it downloads (upstream's
-    // `+faststart`). If the file can't be rearranged it is kept as written.
-    let mut faststart = false;
-    if kind != Kind::WebM {
-        let fast = path.with_extension(format!("{}.fast.part", ext.as_deref().unwrap_or("mp4")));
-        match crate::video::faststart(&tmp, &fast) {
-            Ok(true) => {
-                faststart = true;
-                let _ = std::fs::remove_file(&tmp);
-                std::fs::rename(&fast, &path)?;
-            }
-            _ => {
-                let _ = std::fs::remove_file(&fast);
-                std::fs::rename(&tmp, &path)?;
-            }
-        }
-    } else {
-        std::fs::rename(&tmp, &path)?;
-    }
+    std::fs::rename(&tmp, &path)?;
     let bytes = std::fs::metadata(&path).map_or(0, |m| m.len());
     Ok(json!({"written": path.display().to_string(), "frames": written, "bytes": bytes, "width": w, "height": h, "fps": fps, "audio": track.is_some(), "faststart": faststart}))
 }

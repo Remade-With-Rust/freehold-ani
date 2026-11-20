@@ -124,7 +124,7 @@ OR Apache-2.0) is noted in the table.
 | WAV (RIFF WAVE) reading and writing: PCM 8/16/24/32-bit, IEEE float, `WAVE_FORMAT_EXTENSIBLE` | `crates/audio/src/wav.rs` | Microsoft/IBM, *Multimedia Programming Interface and Data Specifications 1.0* (1991), and Microsoft's public `WAVE_FORMAT_EXTENSIBLE` description | Public file format descriptions. |
 | Resampling by cubic Hermite (Catmull-Rom) interpolation | `crates/audio/src/mix.rs` | E. Catmull and R. Rom, *A class of local interpolating splines* (1974); R. Keys, *Cubic convolution interpolation for digital image processing* (1981) | Public mathematical results. |
 | Ogg Vorbis decoding | `crates/audio/src/vorbis.rs` | `rusty_vorbis` through `rff-codec-vorbis`, Ogg pages by `rff-format-ogg` (Remade With Rust, MIT OR Apache-2.0); Xiph.Org's open, royalty-free Vorbis I specification | Used as libraries, not copied. |
-| MP3 (MPEG-1/2 audio layers I–III) decoding | `crates/audio/src/mp3.rs` | `rusty_mp3` (Remade With Rust, MIT OR Apache-2.0) for Layer III; `nanomp3` (MIT OR Apache-2.0), a port of minimp3 (CC0), for layers I and II; the gapless trims follow minimp3's reading of the Xing/LAME tag | Used as libraries. The MP3 patents have expired; decoding only, no encoder. |
+| MP3 (MPEG-1/2 audio layers I–III) decoding | `crates/audio/src/mp3.rs` | `rusty_mp3` (Remade With Rust, MIT OR Apache-2.0) for all three layers, raw Layer I/II framed by `rff-format-mp3` (Remade With Rust, MIT OR Apache-2.0); the gapless trims follow minimp3's (CC0) reading of the Xing/LAME tag, and finding the first frame after junk follows minimp3's frame-sync rule (own code) | Used as libraries. The MP3 patents have expired; decoding only, no encoder. |
 
 ## Rust dependencies
 

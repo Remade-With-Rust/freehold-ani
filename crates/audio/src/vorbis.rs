@@ -3,14 +3,15 @@
 //! FFmpeg's does: `f32`, more than two channels in WAV order (so the front pair the collector
 //! keeps is left and right), and the stream cut at its final granule position (the encoder's end
 //! padding dropped). `lewton`, before, kept Vorbis channel order and the padding.
+//!
+//! A final page cut short by the end of the file is left out, as libogg and FFmpeg leave it:
+//! `rff-format-ogg` drops it since 0.6 (remade_ffmpeg_rs#118). 0.4 handed it on clamped, so its last
+//! packet decoded to a tail that isn't in the file, and Ani stepped over the pages itself to cut it.
 
 use crate::{AudioError, Collector, Pcm};
 use rff_core::{CodecId, Error as RffError, Frame, MediaType, SampleFormat};
 
 pub fn decode(data: &[u8]) -> Result<Pcm, AudioError> {
-    // A final page cut short by the end of the file is left out, as libogg and FFmpeg leave it: rff
-    // hands it on clamped, so its last packet would decode to a tail that isn't in the file.
-    let data = data.get(..whole_len(data)).unwrap_or(data);
     let mut formats = rff_format::FormatRegistry::new();
     rff_format_ogg::register(&mut formats);
     let mut demux = formats.open_demuxer("ogg", Box::new(std::io::Cursor::new(data.to_vec()))).map_err(|_| AudioError::Unreadable)?;
@@ -64,34 +65,6 @@ pub fn decode(data: &[u8]) -> Result<Pcm, AudioError> {
     Pcm::new(rate, col.out_channels(), col.samples)
 }
 
-/// How much of `data` is whole Ogg pages: up to the end of the last page that fits, stepping over
-/// pages by their own lengths (and over bytes that aren't a page, to the next `OggS`, as the demuxer
-/// resyncs). A file that doesn't start with pages is taken whole.
-fn whole_len(data: &[u8]) -> usize {
-    let mut at = 0usize;
-    let mut whole = 0usize;
-    while let Some(hdr) = data.get(at..at + 27) {
-        if &hdr[..4] != b"OggS" {
-            match data.get(at + 1..).and_then(|rest| rest.windows(4).position(|w| w == b"OggS")) {
-                Some(k) => {
-                    at += 1 + k;
-                    continue;
-                }
-                None => break,
-            }
-        }
-        let segments = usize::from(hdr[26]);
-        let Some(lacing) = data.get(at + 27..at + 27 + segments) else { break };
-        let end = at + 27 + segments + lacing.iter().map(|&b| usize::from(b)).sum::<usize>();
-        if end > data.len() {
-            break; // cut short
-        }
-        at = end;
-        whole = end;
-    }
-    if whole == 0 { data.len() } else { whole }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,19 +73,20 @@ mod tests {
         std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/tone.ogg")).expect("tone.ogg")
     }
 
+    /// Holds `rff-format-ogg`'s handling of a cut-short page, which Ani relies on now that its own
+    /// page walk is gone: a whole page cut anywhere in its body or header gives exactly the sound of
+    /// the pages before it, never a made-up tail.
     #[test]
     fn a_page_cut_short_by_the_end_of_the_file_is_left_out() {
         let data = tone();
         // tone.ogg: the identification page, the comment and setup page, then one page of audio at 3705.
-        assert_eq!(whole_len(&data), data.len(), "a whole file is taken whole");
-        for cut in [3705 + 30, data.len() - 7] {
-            assert_eq!(whole_len(&data[..cut]), 3705, "cut at {cut}: up to the last whole page");
+        assert_eq!(&data[3705..3709], b"OggS");
+        let whole = decode(&data).expect("the whole file");
+        assert_eq!((whole.rate, whole.channels, whole.frames()), (22_050, 2, 11_264), "as -1 decoded it");
+        // With its only audio page cut short (in its header or its body), nothing decodes, rather
+        // than a made-up tail. On rff-format-ogg 0.4 the body cuts decoded to sound.
+        for cut in [3705 + 20, 3705 + 30, 3705 + 200, data.len() - 7, data.len() - 1] {
+            assert!(matches!(decode(&data[..cut]), Err(AudioError::Empty)), "cut at {cut}: {:?}", decode(&data[..cut]).map(|p| p.frames()));
         }
-        // With its only audio page cut short, nothing decodes (rather than a made-up tail).
-        assert!(decode(&data[..data.len() - 7]).is_err());
-        assert!(decode(&data).is_ok());
-        // Bytes that aren't pages: taken whole, as before.
-        assert_eq!(whole_len(b"not an ogg file"), 15);
     }
 }
-

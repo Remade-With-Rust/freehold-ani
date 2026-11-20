@@ -8,18 +8,17 @@ publish.workspace = true
 repository.workspace = true
 
 [dependencies]
-# Remade With Rust audio decoders (pure Rust, MIT OR Apache-2.0): MP3 Layer III (rusty_mp3), and
-# Ogg Vorbis (rusty_vorbis, through rff-codec-vorbis, the pages read by rff-format-ogg). The rff-*
-# crates move together, at the versions SoundCraft's and DeckCraft's house branches pin.
-rusty_mp3 = "1.0.5"
-rff-core = "0.4.3"
-rff-codec = "0.4.3"
-rff-codec-vorbis = "0.4.3"
-rff-format = "0.4.3"
-rff-format-ogg = "0.4.3"
-# MP3 layers I and II (no house decoder yet), and MP3 files that don't start with a Layer III
-# frame: pure Rust port of minimp3 (MIT OR Apache-2.0). No SIMD helper crates.
-nanomp3 = { version = "0.2", default-features = false, features = ["std", "layer12"] }
+# Remade With Rust audio decoders (pure Rust, MIT OR Apache-2.0): MPEG audio Layers I, II and III
+# (rusty_mp3; raw Layer I/II framed by rff-format-mp3), and Ogg Vorbis (rusty_vorbis, through
+# rff-codec-vorbis, the pages read by rff-format-ogg). The rff-* crates move together, at the
+# version Freehold Sound -4 and Deck -4 pin (remade-ffmpeg 0.6.3), the same as the video muxers'.
+rusty_mp3 = "1.1.0"
+rff-core = "0.6.3"
+rff-codec = "0.6.3"
+rff-codec-vorbis = "0.6.3"
+rff-format = "0.6.3"
+rff-format-ogg = "0.6.3"
+rff-format-mp3 = "0.6.3"
 
 [lints]
 workspace = true

@@ -1,8 +1,8 @@
 //! AniCraft audio (layer L0): sounds as data, and the pure functions that turn them into
 //! samples.
 //!
-//! * [`decode`] reads WAV (own reader), Ogg Vorbis (`rusty_vorbis`) and MP3 (`rusty_mp3`; layers
-//!   I and II by `nanomp3`) into [`Pcm`]:
+//! * [`decode`] reads WAV (own reader), Ogg Vorbis (`rusty_vorbis`) and MPEG audio layers I-III
+//!   (`rusty_mp3`) into [`Pcm`]:
 //!   32-bit float frames, mono or stereo, bounded in length.
 //! * [`mix`] sums [`Voice`]s (a sound placed in time) into stereo output at any rate,
 //!   sample-exactly when the rates match and with cubic Hermite interpolation when they don't.
@@ -126,7 +126,7 @@ impl Format {
         if data.starts_with(b"OggS") {
             return Some(Format::Vorbis);
         }
-        if data.starts_with(b"ID3") || nanomp3::detect(data) {
+        if data.starts_with(b"ID3") || mp3::detect(data) {
             return Some(Format::Mp3);
         }
         None

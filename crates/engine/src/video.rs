@@ -11,13 +11,13 @@
 //! 48 kHz stereo (upstream mixed a 16-bit WAV for ffmpeg).
 //!
 //! Frames are encoded as they come; the sound track is encoded once, up front (the movie's
-//! sounds are bounded: `anicraft_audio::MAX_SAMPLES`), and interleaved by time. MP4 files get
-//! their `moov` moved to the front afterwards (`faststart`), as upstream's `+faststart` did.
+//! sounds are bounded: `anicraft_audio::MAX_SAMPLES`), and interleaved by time. MP4 files are
+//! written with their `moov` in front, as upstream's `+faststart` wrote them: rff-format-mp4's own
+//! `movflags=+faststart`, which holds the movie's packets in memory until the trailer.
 
 use rff_core::{CodecId, Packet, Rational};
 use rff_format::{FormatRegistry, Muxer, Stream};
 use std::collections::VecDeque;
-use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 /// The two containers.
@@ -40,7 +40,7 @@ pub const VP9_CRF: u32 = 30;
 /// Upstream's audio bit rates.
 pub const AAC_BITRATE: u32 = 192_000;
 pub const OPUS_BITRATE: i32 = 160_000;
-/// A key frame at least this often (x264's default keyint; rusty_vp9 restarts its stream).
+/// A key frame at least this often (x264's default keyint; rusty_vp9's `keyframe_interval`).
 pub const KEYINT: u32 = 250;
 /// Samples the AAC encoder puts before the first real one (one frame of priming).
 pub const AAC_PRIMING: i64 = 1024;
@@ -218,8 +218,8 @@ pub struct Writer {
     audio_tb: Rational,
     frames_in: u32,
     frames_out: i64,
-    /// VP9 frames since its stream (re)started; a fresh encoder starts with a key frame.
-    vp9_run: u32,
+    /// The muxer took `movflags=+faststart`: `moov` goes before `mdat`.
+    faststart: bool,
 }
 
 fn err<E: std::fmt::Display>(what: &'static str) -> impl FnOnce(E) -> String {
@@ -261,6 +261,8 @@ impl Writer {
         };
         let file = std::fs::File::create(path).map_err(err("video export"))?;
         let mut mux = reg.open_muxer_seekable(format, Box::new(std::io::BufWriter::with_capacity(1 << 20, file))).map_err(err("video export"))?;
+        // MP4 and MOV: `moov` in front (the muxer refuses the option only after its header).
+        let faststart = settings.kind != Kind::WebM && mux.set_option("movflags", "+faststart");
         let mut video = Stream::new(0, if settings.kind == Kind::WebM { CodecId::Vp9 } else { CodecId::H264 });
         video.time_base = time_base;
         video.width = cw;
@@ -286,12 +288,17 @@ impl Writer {
             streams.push(a);
         }
         mux.write_header(&streams).map_err(err("video export"))?;
-        Ok(Writer { settings, coded: (cw, ch), enc, mux, time_base, audio: packets, audio_tb, frames_in: 0, frames_out: 0, vp9_run: 0 })
+        Ok(Writer { settings, coded: (cw, ch), enc, mux, time_base, audio: packets, audio_tb, frames_in: 0, frames_out: 0, faststart })
+    }
+
+    /// Whether the file is written with `moov` before `mdat` (MP4 and MOV).
+    pub fn faststart(&self) -> bool {
+        self.faststart
     }
 
     fn vp9_encoder(crf: u32, fps: f32) -> Result<rusty_vp9::Vp9Encoder, String> {
         let mut e = rusty_vp9::Vp9Encoder::default();
-        let cfg = rusty_vp9::Vp9EncoderConfig { crf: Some(crf.min(63)), fps: Some(f64::from(fps)), ..Default::default() };
+        let cfg = rusty_vp9::Vp9EncoderConfig { crf: Some(crf.min(63)), fps: Some(f64::from(fps)), keyframe_interval: Some(KEYINT), ..Default::default() };
         e.configure(&cfg).map_err(err("VP9 encoder"))?;
         Ok(e)
     }
@@ -318,16 +325,7 @@ impl Writer {
                 let bytes = e.try_encode(&frame).map_err(|e| format!("H.264 encoder: {e:?}"))?;
                 self.write_h264(&bytes)
             }
-            VideoEnc::Vp9(_) => {
-                if self.vp9_run == KEYINT {
-                    // A fresh stream: rusty_vp9 makes only its first frame a key frame.
-                    self.drain_vp9(true)?;
-                    let fps = if self.settings.fps.is_finite() && self.settings.fps > 0.0 { self.settings.fps } else { 24.0 };
-                    self.enc = VideoEnc::Vp9(Box::new(Self::vp9_encoder(self.settings.vp9_crf, fps)?));
-                    self.vp9_run = 0;
-                }
-                self.vp9_run += 1;
-                let VideoEnc::Vp9(e) = &mut self.enc else { return Ok(()) };
+            VideoEnc::Vp9(e) => {
                 let hw = yuv.width / 2;
                 e.push_frame([&yuv.y, &yuv.u, &yuv.v], [yuv.width, hw, hw], yuv.width as u32, yuv.height as u32).map_err(err("VP9 encoder"))?;
                 self.drain_vp9(false)
@@ -482,120 +480,4 @@ fn encode_opus(pcm: &[f32]) -> Result<VecDeque<Packet>, String> {
         last.discard_padding = (total - pre - frames) as u32;
     }
     Ok(out)
-}
-
-// ---------------------------------------------------------------------------------------------
-// Faststart: moov before mdat.
-// ---------------------------------------------------------------------------------------------
-
-/// Top-level boxes of a file: (type, start offset, size).
-fn top_boxes<R: Read + Seek>(f: &mut R) -> std::io::Result<Vec<([u8; 4], u64, u64)>> {
-    let end = f.seek(SeekFrom::End(0))?;
-    let mut at = 0u64;
-    let mut out = Vec::new();
-    while at + 8 <= end {
-        f.seek(SeekFrom::Start(at))?;
-        let mut h = [0u8; 16];
-        f.read_exact(&mut h[..8])?;
-        let mut size = u64::from(u32::from_be_bytes([h[0], h[1], h[2], h[3]]));
-        let ty = [h[4], h[5], h[6], h[7]];
-        if size == 1 {
-            f.read_exact(&mut h[8..16])?;
-            size = u64::from_be_bytes([h[8], h[9], h[10], h[11], h[12], h[13], h[14], h[15]]);
-        } else if size == 0 {
-            size = end - at;
-        }
-        if size < 8 || at + size > end {
-            return Err(std::io::Error::other("a box runs past the end of the file"));
-        }
-        out.push((ty, at, size));
-        at += size;
-    }
-    Ok(out)
-}
-
-/// Adds `delta` to every chunk offset (`stco`, `co64`) under `moov`; false when a 32-bit
-/// offset would overflow or the boxes don't parse.
-fn shift_chunk_offsets(moov: &mut [u8], delta: u64) -> bool {
-    fn walk(b: &mut [u8], delta: u64) -> bool {
-        let mut at = 0usize;
-        while at + 8 <= b.len() {
-            let size = u32::from_be_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]]) as usize;
-            if size < 8 || at + size > b.len() {
-                return false;
-            }
-            let ty = [b[at + 4], b[at + 5], b[at + 6], b[at + 7]];
-            let body = &mut b[at + 8..at + size];
-            let ok = match &ty {
-                b"trak" | b"mdia" | b"minf" | b"stbl" | b"edts" | b"dinf" => walk(body, delta),
-                b"stco" | b"co64" => {
-                    let wide = &ty == b"co64";
-                    if body.len() < 8 {
-                        return false;
-                    }
-                    let n = u32::from_be_bytes([body[4], body[5], body[6], body[7]]) as usize;
-                    let w = if wide { 8 } else { 4 };
-                    if body.len() < 8 + n * w {
-                        return false;
-                    }
-                    for k in 0..n {
-                        let o = 8 + k * w;
-                        if wide {
-                            let v = u64::from_be_bytes(body[o..o + 8].try_into().unwrap_or([0; 8]));
-                            let Some(v) = v.checked_add(delta) else { return false };
-                            body[o..o + 8].copy_from_slice(&v.to_be_bytes());
-                        } else {
-                            let v = u64::from(u32::from_be_bytes(body[o..o + 4].try_into().unwrap_or([0; 4]))) + delta;
-                            let Ok(v) = u32::try_from(v) else { return false };
-                            body[o..o + 4].copy_from_slice(&v.to_be_bytes());
-                        }
-                    }
-                    true
-                }
-                _ => true,
-            };
-            if !ok {
-                return false;
-            }
-            at += size;
-        }
-        at == b.len()
-    }
-    walk(moov, delta)
-}
-
-/// Writes `src` (an MP4 with `moov` after `mdat`) to `dst` with `moov` first. `Ok(false)` when the
-/// file isn't laid out that way or its offsets can't move: then nothing is written and the caller
-/// keeps `src` as it is.
-pub fn faststart(src: &Path, dst: &Path) -> std::io::Result<bool> {
-    let mut f = std::fs::File::open(src)?;
-    let boxes = top_boxes(&mut f)?;
-    let Some(mi) = boxes.iter().position(|b| &b.0 == b"moov") else { return Ok(false) };
-    let Some(di) = boxes.iter().position(|b| &b.0 == b"mdat") else { return Ok(false) };
-    if mi < di || mi != boxes.len() - 1 {
-        return Ok(false);
-    }
-    let (_, moov_at, moov_len) = boxes[mi];
-    if moov_len > 256 << 20 {
-        return Ok(false);
-    }
-    let mut moov = vec![0u8; moov_len as usize];
-    f.seek(SeekFrom::Start(moov_at))?;
-    f.read_exact(&mut moov)?;
-    if u32::from_be_bytes([moov[0], moov[1], moov[2], moov[3]]) == 1 {
-        return Ok(false); // a 64-bit moov header: leave it
-    }
-    if !shift_chunk_offsets(&mut moov[8..], moov_len) {
-        return Ok(false);
-    }
-    // Everything before mdat (ftyp, free), then moov, then the rest up to moov.
-    let (_, mdat_at, _) = boxes[di];
-    let mut out = std::io::BufWriter::with_capacity(1 << 20, std::fs::File::create(dst)?);
-    f.seek(SeekFrom::Start(0))?;
-    std::io::copy(&mut (&mut f).take(mdat_at), &mut out)?;
-    out.write_all(&moov)?;
-    f.seek(SeekFrom::Start(mdat_at))?;
-    std::io::copy(&mut (&mut f).take(moov_at - mdat_at), &mut out)?;
-    out.into_inner().map_err(|e| e.into_error())?.sync_all()?;
-    Ok(true)
 }
