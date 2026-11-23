@@ -3630,18 +3630,18 @@ dependencies = [
 
 [[package]]
 name = "rff-codec"
-version = "0.6.3"
+version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "efd84f24a0844ab8b2c31e6c64c98dfcef3a6ee82eb20673b052f9284590f6e2"
+checksum = "3490c4262a20a38821239a1bf80a08d801542a489b13b4772982464a125ac156"
 dependencies = [
  "rff-core",
 ]
 
 [[package]]
 name = "rff-codec-vorbis"
-version = "0.6.3"
+version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "51fd0dfc53e4a3278e38700e851683fee57d3029dbba15b216453ee3f8f8f078"
+checksum = "1cac2cdf9467b34d2ec57c766f966720385159f6101949834e063fe46be1b3d4"
 dependencies = [
  "rff-codec",
  "rff-core",
@@ -3650,27 +3650,27 @@ dependencies = [
 
 [[package]]
 name = "rff-core"
-version = "0.6.3"
+version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6635a8c80323c1a86b50d88b36d93f0df632e5af823783ecb9761fa5989ec8e8"
+checksum = "cfa0a3a9a0ffe5b8d1f64765f869ee017a865e4872dd04f7884fc8f678cd3eeb"
 dependencies = [
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "rff-format"
-version = "0.6.3"
+version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2eb7399b2b6fe6ceee95e6011f45b7657dc66a51258e1e729be86c810bc21ea0"
+checksum = "c05d88201285ef06cc9093fc7bd67bf3bc49b6ce4f2215506d7faaec0958f781"
 dependencies = [
  "rff-core",
 ]
 
 [[package]]
 name = "rff-format-mkv"
-version = "0.6.3"
+version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2b44554b995b94874e508fd5bccb0cdbaa72dd4403090dcf02f65669bfb23d4"
+checksum = "b3f324e4f17992ea8b783d97bb0a66cd579d27c5b0c812c6508fcdcce1548a4a"
 dependencies = [
  "miniz_oxide 0.8.9",
  "rff-core",
@@ -3680,9 +3680,9 @@ dependencies = [
 
 [[package]]
 name = "rff-format-mp4"
-version = "0.6.3"
+version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7581e3dfaf69b82b7c3b1fd466232437ee40bc276e5a42ae5d96dcdd19fcff71"
+checksum = "970bf49cd8c2b986606928d138ab195e840e586f16e020cd09b5bd63e850f6e7"
 dependencies = [
  "rff-core",
  "rff-format",
@@ -3690,9 +3690,9 @@ dependencies = [
 
 [[package]]
 name = "rff-format-ogg"
-version = "0.6.3"
+version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "892c31a8f406bf52d0baabcdf9f6b617ac77280767c612d003a9c6d97132fa34"
+checksum = "1e95770aaa42ecec3d540e91d9257e628d3e90fc3fb7edbe8b0c9cbc5c084c9d"
 dependencies = [
  "rff-core",
  "rff-format",
@@ -3700,9 +3700,9 @@ dependencies = [
 
 [[package]]
 name = "rff-subtitle"
-version = "0.6.3"
+version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12abc4a63f0918f93dad4fe01fdd6c2258b17cd07a76bef7d93e87d160deb6d8"
+checksum = "ceea36ac9d50f443992678e65235312dc590aa08cfa7dd0a0b67a8ecf58155f0"
 
 [[package]]
 name = "ring"
@@ -3847,21 +3847,21 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "rusty-opus"
-version = "1.2.0"
+version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9e0955c164ddbc021a96621f850ea0cf893d78aaf61e76c19a5a27f063f9ce24"
+checksum = "3255d1fe9772031f725ddb6207044332972ce62ec16f838fc41eeace8983fba8"
 
 [[package]]
 name = "rusty_aac"
-version = "2.1.1"
+version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6725ddb2fe3b50fc1298fb9caf20c5f2b5215572db5014e9200e4447c1b75437"
+checksum = "de96bd5f23adef4ed075d0cd21288cd0cc9a8477c715cf501fcfcf17c9801f16"
 
 [[package]]
 name = "rusty_alloc"
-version = "2.2.7"
+version = "2.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2068dabb25781e513db1e49f5c9848fa7c6cbfa6330880c50f64021a30aa70c8"
+checksum = "fbc3c5d570c6a698fe1329b5abfbadeb3993723dc06af6c0dad541b2a34e1ff9"
 dependencies = [
  "libc",
  "portable-atomic",
@@ -3870,27 +3870,27 @@ dependencies = [
 
 [[package]]
 name = "rusty_alloc-api"
-version = "2.2.7"
+version = "2.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "459afe4dbfb04c034dce206b5db104b39b5dd174eb2233f769fa280a8cd70d6b"
+checksum = "99a38e4517642f7c2123e8a27200b15f06d763b59ab7a33d57a2f82dd958e66d"
 dependencies = [
  "rusty_alloc",
 ]
 
 [[package]]
 name = "rusty_gif"
-version = "0.1.2"
+version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "393cffe2139880b3c292734369304553fcb7ebcf0621d3af43f99278fd549a29"
+checksum = "b49bf1fd4ce01cfaaaf079864bc3d2ea7f0459273d8012baf5601cbc8bd1df1e"
 dependencies = [
  "weezl",
 ]
 
 [[package]]
 name = "rusty_h264"
-version = "0.17.3"
+version = "0.17.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5992607bae362950bf82f22d3cd74d0a5673da26af90ac4fa2aa77be6f6bad37"
+checksum = "ff02d92f6ec1c8ac81a08f8104e85b68c6a82e054e147f2839f43acd09c7f817"
 dependencies = [
  "rusty_h264-common",
  "rusty_h264-decoder",
@@ -3899,15 +3899,15 @@ dependencies = [
 
 [[package]]
 name = "rusty_h264-accel"
-version = "0.17.3"
+version = "0.17.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4e443555f5505e09198e33de3481ffc2abb57fb03a515e91537ad4a605e7ac51"
+checksum = "eb1078d19652da485f4e2491e02ed9559e44f7427cb1f62cd82d63a66b1c740e"
 
 [[package]]
 name = "rusty_h264-common"
-version = "0.17.3"
+version = "0.17.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c509b78794ac18b13b941c07cd47da2a33875489096c343a0f1e0e1a0254927"
+checksum = "cdde0fe62dd8d912ae1cb4a507df37d487c7d3f09c00225688516f2d577e2af1"
 dependencies = [
  "bytemuck",
  "once_cell",
@@ -3918,18 +3918,18 @@ dependencies = [
 
 [[package]]
 name = "rusty_h264-decoder"
-version = "0.17.3"
+version = "0.17.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6088e8adbc9287c02f99e605d9c37ecb3ce5781bb295e6201a64f19215b5512b"
+checksum = "91d8f5c7d6bcc0fe2d91252d7c88059540e772abc8041717c9342ebf7c69c312"
 dependencies = [
  "rusty_h264-common",
 ]
 
 [[package]]
 name = "rusty_h264-encoder"
-version = "0.17.3"
+version = "0.17.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "701226c2eb8c841e24da5e1f453d46c01d2dd1c8093a91c8ab2c377b24ed924c"
+checksum = "1ecf0018e5589cd8ddae29193166022970766c1382377eb2cbbc069b0c0335ca"
 dependencies = [
  "rusty_h264-accel",
  "rusty_h264-common",
@@ -3937,9 +3937,9 @@ dependencies = [
 
 [[package]]
 name = "rusty_jpeg"
-version = "0.4.7"
+version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "be28d8bd3e654c084ad60a03c34ef75678f06f8b8594680a8f8bbc525a1d3383"
+checksum = "c2bef7c9990a884b694dfe2d7b6dba4b1c502862879783a2223d4437368e56ae"
 
 [[package]]
 name = "rusty_json_turbo"
@@ -3961,9 +3961,9 @@ source = "git+https://github.com/Remade-With-Rust/rusty_json_turbo?rev=fedea2aa8
 
 [[package]]
 name = "rusty_mp3"
-version = "1.1.0"
+version = "1.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3e2d59abff1864e5486cd9121d542b0365af0c8d8f469b03c480a699a477b1ec"
+checksum = "c1741bfe603a47c4bb263f00d4f8d65a97ae4a970a26287f1c38ff00aa9a52ae"
 
 [[package]]
 name = "rusty_png"
@@ -3981,9 +3981,9 @@ dependencies = [
 
 [[package]]
 name = "rusty_vorbis"
-version = "0.1.3"
+version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2dbec5108c59f27b1bc752dee52c990065b9343cce1340120659339334dce4c4"
+checksum = "60f246b6710d5814a5bded49919e4e10a201b54f4fbc1029cd125dfa83c41d1b"
 
 [[package]]
 name = "rusty_vp9"
