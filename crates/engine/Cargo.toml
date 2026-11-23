@@ -34,7 +34,7 @@ rusty_aac = "2.1.1"
 rff-core = "0.8.4"
 rff-format = "0.8.4"
 rff-format-mp4 = "0.6.3"
-rff-format-mkv = "0.6.3"
+rff-format-mkv = "0.8.4"
 
 [dev-dependencies]
 # Decodes exported sheets in tests (already in the tree through the renderer).
