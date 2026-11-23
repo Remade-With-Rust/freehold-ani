@@ -27,7 +27,7 @@ regex.workspace = true
 # only; the browser build refuses video export (ADR 0036). rusty_h264's default features install
 # its own global allocator, which a library must not, so they are off ("std" and its SIMD only).
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-rusty_h264 = { version = "0.17.3", default-features = false, features = ["std", "asm"] }
+rusty_h264 = { version = "0.17.4", default-features = false, features = ["std", "asm"] }
 rusty_vp9 = "0.3.0"
 rusty-opus = "1.2.1"
 rusty_aac = "2.1.5"
