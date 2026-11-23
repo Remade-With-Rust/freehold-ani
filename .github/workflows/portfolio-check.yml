@@ -25,3 +25,4 @@ jobs:
     with:
       command: test
       runs-on: self-hosted
+      apt-packages: libasound2-dev pkg-config
