@@ -29,7 +29,7 @@ regex.workspace = true
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rusty_h264 = { version = "0.17.3", default-features = false, features = ["std", "asm"] }
 rusty_vp9 = "0.3.0"
-rusty-opus = "1.2.0"
+rusty-opus = "1.2.1"
 rusty_aac = "2.1.1"
 rff-core = "0.8.4"
 rff-format = "0.8.4"
