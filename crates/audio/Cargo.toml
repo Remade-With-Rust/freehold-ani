@@ -13,7 +13,7 @@ repository.workspace = true
 # (rusty_vorbis, through rff-codec-vorbis, the pages read by rff-format-ogg). The rff-* crates move
 # together, at the version Freehold Sound -4 and Deck -4 pin (remade-ffmpeg 0.6.3), the same as the
 # video muxers'.
-rusty_mp3 = "1.1.0"
+rusty_mp3 = "1.2.2"
 rff-core = "0.8.4"
 rff-codec = "0.8.4"
 rff-codec-vorbis = "0.8.4"
