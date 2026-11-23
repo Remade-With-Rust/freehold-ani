@@ -48,7 +48,7 @@ rusty_png = "0.3.2"
 zune-jpeg = { version = "0.5", default-features = false }
 # rusty_jpeg is jpeg-decoder + jpeg-encoder in one crate, (MIT OR Apache-2.0) AND IJG: NOTICE carries
 # the IJG acknowledgement. zune-jpeg stays only for JPEGs with damaged data, which rusty_jpeg refuses.
-rusty_jpeg = "0.4.7"
+rusty_jpeg = "0.4.12"
 rusty_gif = "0.1.3"
 # wgpu is the primary renderer; glow (OpenGL) is the fallback for GPUs/VMs where wgpu fails.
 # Default features off: we skip `links` (opening web links pulls in url/idna/ICU Unicode
