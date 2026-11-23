@@ -18,7 +18,7 @@ rff-core = "0.8.4"
 rff-codec = "0.8.4"
 rff-codec-vorbis = "0.8.4"
 rff-format = "0.8.4"
-rff-format-ogg = "0.6.3"
+rff-format-ogg = "0.8.4"
 
 [lints]
 workspace = true
