@@ -30,11 +30,11 @@ regex.workspace = true
 rusty_h264 = { version = "0.17.3", default-features = false, features = ["std", "asm"] }
 rusty_vp9 = "0.3.0"
 rusty-opus = "1.2.0"
-rusty_aac = "2.1.1"
-rff-core = "0.6.3"
-rff-format = "0.6.3"
-rff-format-mp4 = "0.6.3"
-rff-format-mkv = "0.6.3"
+rusty_aac = "2.3.0"
+rff-core = "0.9.1"
+rff-format = "0.9.1"
+rff-format-mp4 = "0.9.1"
+rff-format-mkv = "0.9.1"
 
 [dev-dependencies]
 # Decodes exported sheets in tests (already in the tree through the renderer).

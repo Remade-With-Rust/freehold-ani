@@ -13,7 +13,9 @@
 //! Frames are encoded as they come; the sound track is encoded once, up front (the movie's
 //! sounds are bounded: `anicraft_audio::MAX_SAMPLES`), and interleaved by time. MP4 files are
 //! written with their `moov` in front, as upstream's `+faststart` wrote them: rff-format-mp4's own
-//! `movflags=+faststart`, which holds the movie's packets in memory until the trailer.
+//! `movflags=+faststart`. Since rff-format-mp4 0.7 it spools the movie's samples to a temporary
+//! file (in the system's temp folder, removed when the muxer is dropped) instead of holding them
+//! in memory until the trailer.
 
 use rff_core::{CodecId, Packet, Rational};
 use rff_format::{FormatRegistry, Muxer, Stream};
