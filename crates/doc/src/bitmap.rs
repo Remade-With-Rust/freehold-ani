@@ -142,9 +142,11 @@ pub fn image_to_png(data: Vec<u8>) -> Result<Vec<u8>, ImageError> {
     }
     let (rgba, w, h) = match jpeg_rgba(&data) {
         Ok(d) => d,
-        // Every JPEG rusty_jpeg refuses (damaged data, a file cut short, a kind it doesn't read)
-        // goes to zune-jpeg, which upstream decodes every JPEG with: such a file opens, or fails,
-        // exactly as it did before.
+        Err(ImageError::BadSize) => return Err(ImageError::BadSize),
+        // What rusty_jpeg 0.4.14 refuses even when recovering (a file cut right after a scan
+        // header, some flipped markers), or recovers to one flat colour, goes to zune-jpeg, as every
+        // JPEG rusty_jpeg 0.4.7 refused did, so such a file opens, or fails, as it did before
+        // (house-crate migration gate: 170 damaged files only zune-jpeg opened).
         Err(_) => zune_rgba(&data)?,
     };
     if w == 0 || h == 0 || w > MAX_BITMAP_EDGE || h > MAX_BITMAP_EDGE || rgba.len() != w as usize * h as usize * 4 {
@@ -153,45 +155,67 @@ pub fn image_to_png(data: Vec<u8>) -> Result<Vec<u8>, ImageError> {
     encode_png(w, h, &rgba).ok_or(ImageError::Unreadable)
 }
 
-/// A JPEG decoded by `rusty_jpeg` (Remade With Rust) to straight RGBA8, as zune-jpeg gave it:
-/// grey spread to RGB, CMYK converted without a profile.
-fn jpeg_rgba(data: &[u8]) -> Result<(Vec<u8>, u32, u32), rusty_jpeg::decode::Error> {
-    use rusty_jpeg::decode::{Decoder, Error, PixelFormat};
-    let run = |bytes: &[u8]| -> Result<(Vec<u8>, u32, u32), Error> {
-        let mut dec = Decoder::new(bytes);
-        dec.read_info()?;
-        let px = dec.decode()?;
-        let info = dec.info().ok_or_else(|| Error::Format("JPEG without a frame".into()))?;
-        let rgba: Vec<u8> = match info.pixel_format {
-            PixelFormat::L8 => px.iter().flat_map(|&g| [g, g, g, 255]).collect(),
-            PixelFormat::L16 => px
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .flat_map(|&c| {
-                    let g = (u16::from_ne_bytes(c) >> 8) as u8;
-                    [g, g, g, 255]
-                })
-                .collect(),
-            PixelFormat::RGB24 => px.as_chunks::<3>().0.iter().flat_map(|&[r, g, b]| [r, g, b, 255]).collect(),
-            PixelFormat::CMYK32 => px
-                .as_chunks::<4>()
-                .0
-                .iter()
-                .flat_map(|&[c, m, y, k]| {
-                    let k = 255 - u32::from(k);
-                    let f = |ink: u8| ((255 - u32::from(ink)) * k / 255) as u8;
-                    [f(c), f(m), f(y), 255]
-                })
-                .collect(),
-        };
-        Ok((rgba, u32::from(info.width), u32::from(info.height)))
+/// A JPEG decoded by `rusty_jpeg` (Remade With Rust) to straight RGBA8: grey spread to RGB, CMYK
+/// converted without a profile, samples wider than 8 bits (12-bit, lossless up to 16) scaled to 8.
+///
+/// Damaged data is recovered, not refused: rusty_jpeg does so by default since 0.4.9, as
+/// libjpeg-turbo does (a file cut short opens with its missing part grey; other damage is repaired
+/// as far as it goes, the repairs listed in `warnings()`). Ani recovered damaged files before too,
+/// through zune-jpeg, to which every JPEG rusty_jpeg 0.4.7 refused went (and which upstream decodes
+/// every JPEG with); the repaired pixels can differ from zune's. A repaired picture of one flat
+/// colour (nothing of the image recovered) is refused here, so the caller's zune-jpeg fallback
+/// decides it, as before.
+fn jpeg_rgba(data: &[u8]) -> Result<(Vec<u8>, u32, u32), ImageError> {
+    use rusty_jpeg::decode::{Decoder, PixelFormat};
+    let mut dec = Decoder::new(data);
+    dec.read_info().map_err(|_| ImageError::Unreadable)?;
+    let frame = dec.frame_header().ok_or(ImageError::Unreadable)?;
+    // `None` for a two-component lossless frame (a DNG tile), which is no picture.
+    let info = dec.info().ok_or(ImageError::Unreadable)?;
+    let (w, h) = (u32::from(info.width), u32::from(info.height));
+    // Refused before the pixels are decoded, not after.
+    if w == 0 || h == 0 || w > MAX_BITMAP_EDGE || h > MAX_BITMAP_EDGE {
+        return Err(ImageError::BadSize);
+    }
+    let px: Vec<u8> = if frame.precision == 8 {
+        dec.decode().map_err(|_| ImageError::Unreadable)?
+    } else {
+        // Unscaled, in 0..2^precision. 16 bits keep the top byte, as Ani read 16-bit lossless grey
+        // before; other widths are scaled to the full 8-bit range (rusty_jpeg 0.4.7 refused 12-bit
+        // DCT and colour lossless, and its narrower grey came out dark).
+        let max = (1u32 << frame.precision.clamp(1, 16)) - 1;
+        let wide = dec.decode_u16().map_err(|_| ImageError::Unreadable)?;
+        if frame.precision == 16 {
+            wide.iter().map(|&v| (v >> 8) as u8).collect()
+        } else {
+            wide.iter().map(|&v| ((u32::from(v).min(max) * 255 + max / 2) / max) as u8).collect()
+        }
     };
-    run(data)
+    let n = w as usize * h as usize;
+    let rgba: Vec<u8> = match info.pixel_format {
+        PixelFormat::L8 | PixelFormat::L16 => px.get(..n).ok_or(ImageError::BadSize)?.iter().flat_map(|&g| [g, g, g, 255]).collect(),
+        PixelFormat::RGB24 => px.get(..n * 3).ok_or(ImageError::BadSize)?.as_chunks::<3>().0.iter().flat_map(|&[r, g, b]| [r, g, b, 255]).collect(),
+        PixelFormat::CMYK32 => px
+            .get(..n * 4)
+            .ok_or(ImageError::BadSize)?
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|&[c, m, y, k]| {
+                let k = 255 - u32::from(k);
+                let f = |ink: u8| ((255 - u32::from(ink)) * k / 255) as u8;
+                [f(c), f(m), f(y), 255]
+            })
+            .collect(),
+    };
+    if !dec.warnings().is_empty() && rgba.chunks_exact(4).all(|p| p == &rgba[..4]) {
+        return Err(ImageError::Unreadable);
+    }
+    Ok((rgba, w, h))
 }
 
-/// A JPEG rusty_jpeg refused, through zune-jpeg, as upstream AniCraft decodes every JPEG (to RGBA, so
-/// such a file reads exactly as it did). Except four-ink JPEGs (CMYK, YCCK): zune-jpeg 0.5's
+/// A JPEG rusty_jpeg 0.4.14 refuses even in its recovering mode, through zune-jpeg, as upstream
+/// AniCraft decodes every JPEG (to RGBA, so such a file reads exactly as it did). Except four-ink JPEGs (CMYK, YCCK): zune-jpeg 0.5's
 /// CMYK-to-RGBA path writes packed RGB triples into the RGBA rows, which garbles every one (upstream
 /// AniCraft imports them that way), so those are asked for RGB, which zune converts correctly, and
 /// given an opaque alpha here.
@@ -331,10 +355,10 @@ mod tests {
         assert_eq!(image_to_png(vec![0xff, 0xd8, 0xff, 0xe0, 0, 1]).err(), Some(ImageError::Unreadable));
     }
 
-    /// A CMYK JPEG reads the same through rusty_jpeg and through the zune-jpeg fallback (which, asked
-    /// for RGBA, would garble it), and both give the inks' colours.
+    /// A CMYK JPEG gives the inks' colours (zune-jpeg 0.5, which Ani used for damaged JPEGs until the
+    /// house-crate migration, garbled every CMYK file asked for RGBA).
     #[test]
-    fn a_cmyk_jpeg_reads_alike_through_both_decoders() {
+    fn a_cmyk_jpeg_reads_as_its_inks() {
         // 16×16: cyan, magenta, yellow and grey (K) quarters, as CMYK ink amounts.
         let (w, h) = (16u16, 16u16);
         let mut cmyk = Vec::new();
@@ -351,17 +375,120 @@ mod tests {
         let mut jpeg = Vec::new();
         rusty_jpeg::encode::Encoder::new(&mut jpeg, 95).encode(&cmyk, w, h, rusty_jpeg::encode::ColorType::Cmyk).unwrap();
         let (a, aw, ah) = jpeg_rgba(&jpeg).expect("rusty_jpeg reads CMYK");
-        let (b, bw, bh) = zune_rgba(&jpeg).expect("zune-jpeg reads CMYK");
-        assert_eq!((aw, ah, bw, bh), (16, 16, 16, 16));
-        let worst = a.iter().zip(&b).map(|(x, y)| x.abs_diff(*y)).max().unwrap_or(0);
-        assert!(worst <= 8, "the two decoders agree on CMYK (worst {worst})");
+        assert_eq!((aw, ah), (16, 16));
         let px = |v: &[u8], x: usize, y: usize| -> [u8; 4] { let i = (y * 16 + x) * 4; [v[i], v[i + 1], v[i + 2], v[i + 3]] };
-        for v in [&a, &b] {
-            let near = |p: [u8; 4], want: [u8; 3]| p[..3].iter().zip(want).all(|(g, w)| g.abs_diff(w) <= 16) && p[3] == 255;
-            assert!(near(px(v, 3, 3), [0, 255, 255]), "cyan {:?}", px(v, 3, 3));
-            assert!(near(px(v, 12, 3), [255, 0, 255]), "magenta {:?}", px(v, 12, 3));
-            assert!(near(px(v, 3, 12), [255, 255, 0]), "yellow {:?}", px(v, 3, 12));
-            assert!(near(px(v, 12, 12), [127, 127, 127]), "grey {:?}", px(v, 12, 12));
+        let near = |p: [u8; 4], want: [u8; 3]| p[..3].iter().zip(want).all(|(g, w)| g.abs_diff(w) <= 16) && p[3] == 255;
+        assert!(near(px(&a, 3, 3), [0, 255, 255]), "cyan {:?}", px(&a, 3, 3));
+        assert!(near(px(&a, 12, 3), [255, 0, 255]), "magenta {:?}", px(&a, 12, 3));
+        assert!(near(px(&a, 3, 12), [255, 255, 0]), "yellow {:?}", px(&a, 3, 12));
+        assert!(near(px(&a, 12, 12), [127, 127, 127]), "grey {:?}", px(&a, 12, 12));
+        // Cut short, it still opens, in the same colours above the cut (zune-jpeg 0.5 garbled this
+        // one even where Ani asked it for RGB: the file Ani -1 fixed, `cmyk_trunc.jpg`).
+        let (_, data) = first_scan(&jpeg);
+        let cut = &jpeg[..data + (jpeg.len() - data) / 2];
+        let (b, bw, bh) = jpeg_rgba(cut).expect("a CMYK file cut short opens");
+        assert_eq!((bw, bh), (16, 16));
+        assert!(near(px(&b, 3, 3), [0, 255, 255]), "cyan after the cut {:?}", px(&b, 3, 3));
+    }
+
+    /// A 64×64 colour gradient as JPEG, with a restart marker after every MCU when `restart`.
+    fn gradient_jpeg(restart: bool) -> Vec<u8> {
+        let mut rgb = Vec::new();
+        for y in 0..64u32 {
+            for x in 0..64u32 {
+                rgb.extend_from_slice(&[(x * 4) as u8, (y * 4) as u8, ((x + y) * 2) as u8]);
+            }
         }
+        let mut out = Vec::new();
+        let mut enc = rusty_jpeg::encode::Encoder::new(&mut out, 90);
+        if restart {
+            enc.set_restart_interval(1);
+        }
+        enc.encode(&rgb, 64, 64, rusty_jpeg::encode::ColorType::Rgb).unwrap();
+        out
+    }
+
+    /// Offsets of the first SOS marker and of the first byte of its entropy-coded data.
+    fn first_scan(j: &[u8]) -> (usize, usize) {
+        let sos = j.windows(2).position(|w| w == [0xFF, 0xDA]).unwrap();
+        (sos, sos + 2 + usize::from(u16::from_be_bytes([j[sos + 2], j[sos + 3]])))
+    }
+
+    /// Damaged JPEGs open: rusty_jpeg 0.4.14 recovers them itself, where Ani sent every JPEG
+    /// rusty_jpeg 0.4.7 refused to zune-jpeg (upstream AniCraft's decoder for all), which recovers
+    /// damaged files too.
+    #[test]
+    fn a_damaged_jpeg_still_opens() {
+        let whole = gradient_jpeg(false);
+        let (picture, w, h) = jpeg_rgba(&whole).unwrap();
+        assert_eq!((w, h), (64, 64));
+        // Only the end-of-image marker missing: the same picture.
+        assert_eq!(jpeg_rgba(&whole[..whole.len() - 2]).unwrap().0, picture);
+        // Cut in the middle of the scan: opens at full size, the rows above the cut as they were.
+        let (sos, data) = first_scan(&whole);
+        let cut = &whole[..data + (whole.len() - data) / 2];
+        let (part, pw, ph) = jpeg_rgba(cut).expect("a file cut short opens");
+        assert_eq!((pw, ph), (64, 64));
+        assert_eq!(part[..64 * 4 * 8], picture[..64 * 4 * 8], "the first row of blocks is intact");
+        // Bytes between two segments: skipped, the same picture.
+        let stray = [&whole[..sos], &[0x5A; 16][..], &whole[sos..]].concat();
+        assert_eq!(jpeg_rgba(&stray).unwrap().0, picture);
+        // Entropy data of all one bits (no Huffman code is all ones) and restart markers out of
+        // step: repaired, still a 64×64 picture.
+        let mut bad_code = whole.clone();
+        for i in (data + 8..data + 40).step_by(2) {
+            bad_code[i] = 0xFF;
+            bad_code[i + 1] = 0x00;
+        }
+        assert_eq!(jpeg_rgba(&bad_code).map(|(_, w, h)| (w, h)), Ok((64, 64)));
+        let mut swapped = gradient_jpeg(true);
+        let (_, data) = first_scan(&swapped);
+        let rst: Vec<usize> = (data..swapped.len() - 1).filter(|&i| swapped[i] == 0xFF && (0xD0..=0xD7).contains(&swapped[i + 1])).take(2).collect();
+        assert_eq!(rst.len(), 2);
+        swapped.swap(rst[0] + 1, rst[1] + 1);
+        assert_eq!(jpeg_rgba(&swapped).map(|(_, w, h)| (w, h)), Ok((64, 64)));
+        // Through the import path too.
+        assert!(Bitmap::from_image(BitmapId(5), "cut", cut.to_vec()).is_ok());
+    }
+
+    /// A file cut right after its scan header (no image data at all), which rusty_jpeg 0.4.14
+    /// refuses even when recovering, still opens through the zune-jpeg fallback, as it did before.
+    #[test]
+    fn a_jpeg_cut_right_after_its_scan_header_opens_as_before() {
+        let whole = gradient_jpeg(false);
+        let (_, data) = first_scan(&whole);
+        let cut = whole[..data].to_vec();
+        assert!(jpeg_rgba(&cut).is_err(), "rusty_jpeg refuses it");
+        let png = image_to_png(cut).expect("opens through zune-jpeg");
+        let px = decode_png(&png).unwrap();
+        assert_eq!((px.width, px.height), (64, 64));
+    }
+
+    /// A 12-bit JPEG opens at the brightness of the same picture at 8 bits (rusty_jpeg 0.4.7
+    /// refused 12-bit DCT, and so did zune-jpeg). The two files are rusty_jpeg 0.4.14's fixtures,
+    /// written by libjpeg-turbo 3.1.0 from one synthetic 35×23 picture with different noise.
+    #[test]
+    fn a_twelve_bit_jpeg_opens_at_its_brightness() {
+        let data = |name: &str| std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data").join(name)).expect(name);
+        let (p12, w12, h12) = jpeg_rgba(&data("seq12_420_huffman.jpg")).expect("12-bit DCT opens");
+        let (p8, w8, h8) = jpeg_rgba(&data("seq8_420_huffman.jpg")).expect("8-bit opens");
+        assert_eq!((w12, h12, w8, h8), (35, 23, 35, 23));
+        for c in 0..3 {
+            let mean = |p: &[u8]| p.iter().skip(c).step_by(4).map(|&v| f64::from(v)).sum::<f64>() / (35.0 * 23.0);
+            let (a, b) = (mean(&p12), mean(&p8));
+            // Unscaled 12-bit samples cut to their top byte would average about 8.
+            assert!((a - b).abs() < 12.0, "channel {c}: 12-bit mean {a:.1}, 8-bit mean {b:.1}");
+        }
+        assert!(p12.iter().skip(3).step_by(4).all(|&a| a == 255));
+    }
+
+    /// A JPEG whose header says it is wider than [`MAX_BITMAP_EDGE`] is refused from its header.
+    #[test]
+    fn a_jpeg_too_large_is_refused_from_its_header() {
+        let mut big = gradient_jpeg(false);
+        let sof = big.windows(2).position(|w| w == [0xFF, 0xC0]).unwrap();
+        // SOF0: length (2), precision (1), height (2), width (2).
+        big[sof + 7..sof + 9].copy_from_slice(&9000u16.to_be_bytes());
+        assert_eq!(image_to_png(big).err(), Some(ImageError::BadSize));
     }
 }

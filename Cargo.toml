@@ -44,11 +44,13 @@ rayon = "1"
 # Remade With Rust codecs (pure Rust, MIT OR Apache-2.0): rusty_png has image-png 0.17's API,
 # rusty_gif gif 0.14's (its quantizer is new, so GIF export bytes change).
 rusty_png = "0.3.2"
-# JPEG decoding for imported images (already in the tree; MIT OR Apache-2.0 OR Zlib).
+# JPEG decoding for imported images. rusty_jpeg is jpeg-decoder + jpeg-encoder in one crate,
+# (MIT OR Apache-2.0) AND IJG: NOTICE carries the IJG acknowledgement. Since 0.4.9 it recovers
+# damaged JPEGs itself (crates/doc/src/bitmap.rs).
+rusty_jpeg = "0.4.14"
+# Only for the damaged JPEGs rusty_jpeg 0.4.14 refuses even when recovering, or recovers to one flat
+# colour, which zune-jpeg opened before (MIT OR Apache-2.0 OR Zlib).
 zune-jpeg = { version = "0.5", default-features = false }
-# rusty_jpeg is jpeg-decoder + jpeg-encoder in one crate, (MIT OR Apache-2.0) AND IJG: NOTICE carries
-# the IJG acknowledgement. zune-jpeg stays only for JPEGs with damaged data, which rusty_jpeg refuses.
-rusty_jpeg = "0.4.7"
 rusty_gif = "0.1.2"
 # wgpu is the primary renderer; glow (OpenGL) is the fallback for GPUs/VMs where wgpu fails.
 # Default features off: we skip `links` (opening web links pulls in url/idna/ICU Unicode
