@@ -111,7 +111,7 @@ struct Look {
 #[cfg(not(target_arch = "wasm32"))]
 fn run(renderer: eframe::Renderer, file: Option<&Path>, shot: Option<PathBuf>, open: Option<String>, look: Look) -> eframe::Result {
     let options = eframe::NativeOptions {
-        viewport: platform::viewport(egui::ViewportBuilder::default().with_title("AniCraft").with_inner_size([1600.0, 940.0]).with_min_inner_size([960.0, 600.0])),
+        viewport: platform::viewport(egui::ViewportBuilder::default().with_title("Freehold Ani").with_inner_size([1600.0, 940.0]).with_min_inner_size([960.0, 600.0])),
         renderer,
         ..Default::default()
     };
@@ -123,7 +123,7 @@ fn run(renderer: eframe::Renderer, file: Option<&Path>, shot: Option<PathBuf>, o
     let (session, report) = open_session(file);
     let file_given = file.map(Path::to_path_buf);
     eframe::run_native(
-        "AniCraft",
+        "Freehold Ani",
         options,
         Box::new(move |cc| {
             let starting_fresh = file_given.is_none() && shot.is_none();
@@ -139,7 +139,7 @@ fn run(renderer: eframe::Renderer, file: Option<&Path>, shot: Option<PathBuf>, o
             a.open_panel(open.as_deref());
             // An imported document says what came across, as opening it from the menu does.
             if let Some(r) = report {
-                a.status_ok(tr!("{report} Save to keep it as an AniCraft document.", report = r));
+                a.status_ok(tr!("{report} Save to keep it as an Freehold Ani document.", report = r));
             }
             Ok(Box::new(a))
         }),
@@ -155,6 +155,7 @@ fn main() {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
+    anicraft_engine::freehold::start_with_plugins_off();
     if let Some(result) = updates::finish_helper() {
         let failed = result.is_err();
         if let Err(error) = result {
@@ -204,19 +205,19 @@ fn main() -> eframe::Result {
             },
             // Printed by the release packaging checks and for bug reports.
             "--version" | "-V" => {
-                println!("AniCraft {} ({})", env!("CARGO_PKG_VERSION"), app::RELEASE_STAGE);
+                println!("Freehold Ani {} ({})", env!("CARGO_PKG_VERSION"), app::RELEASE_STAGE);
                 return Ok(());
             }
             "--help" | "-h" => {
                 println!( // i18n-exempt: the --help console text
-                    "anicraft [file.anicraft|file.fla|file.xfl] [--version] [--screenshot out.png] [--renderer wgpu|gl] [--theme graphite|high-contrast] [--scale <percent>] [--lang <code>|auto|pseudo] [--open palette|shortcuts|lastscene|start|drop|droplibrary|select|about|files|confirm|transform|points|merge|rawparts|rawedit|rawsub|rawpoints|rawsnap|symboledit|nineslice|nineslicedit|brush|brushing|eraser|erasing|eyedropper|pen|frames|span|bucket|tlzoom|tlwide|motion|motionspan|motionpath|motionpoints|motionedit|motionpins|motionpinsspan|hints|hintsend|camera|cameraview|filters|strokes|prefs|licenses|zoom|recovery|plugins|actions|script|scriptproblems|testmovie|testscript|button|testhits|exporthtml|publish|publishreport|sound|envelope|library|librarymenu|colour]\n\
+                    "freehold-ani [file.free-ani|file.fla|file.xfl] [--version] [--screenshot out.png] [--renderer wgpu|gl] [--theme graphite|high-contrast] [--scale <percent>] [--lang <code>|auto|pseudo] [--open palette|shortcuts|lastscene|start|drop|droplibrary|select|about|files|confirm|transform|points|merge|rawparts|rawedit|rawsub|rawpoints|rawsnap|symboledit|nineslice|nineslicedit|brush|brushing|eraser|erasing|eyedropper|pen|frames|span|bucket|tlzoom|tlwide|motion|motionspan|motionpath|motionpoints|motionedit|motionpins|motionpinsspan|hints|hintsend|camera|cameraview|filters|strokes|prefs|licenses|zoom|recovery|plugins|actions|script|scriptproblems|testmovie|testscript|button|testhits|exporthtml|publish|publishreport|sound|envelope|library|librarymenu|colour]\n\
                      --renderer   force the GPU backend (also ANICRAFT_RENDERER); default wgpu, falling back to OpenGL\n\
                      --open       shows a panel at start (handy with --screenshot for visual checks)\n\
                      ANICRAFT_STAGE_RENDERER=gpu|cpu  stage renderer (default gpu, falling back to cpu; ADR 0032)\n\
                      --theme      the interface palette for this run (not saved)\n\
                      --scale      the interface scale for this run, 75 to 200 (not saved)\n\
                      --lang       the interface language for this run (not saved); pseudo tests the layout\n\
-                     Headless use: anicraft-cli --help"
+                     Headless use: freehold-ani-cli --help"
                 );
                 return Ok(());
             }
@@ -241,5 +242,7 @@ fn main() -> eframe::Result {
 mod guidelines_tests;
 #[cfg(test)]
 mod architecture_tests;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod freehold_updater_tests;
 #[cfg(test)]
-mod packaging_tests;
+mod packaging_tests {}

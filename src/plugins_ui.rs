@@ -29,6 +29,14 @@ pub struct Dialog {
 /// in the settings folder (screenshot runs use only `ANICRAFT_PLUGINS`, to stay repeatable).
 pub fn load_at_start(app: &mut App) {
     let env = std::env::var("ANICRAFT_PLUGINS").ok().filter(|v| !v.trim().is_empty()).map(std::path::PathBuf::from);
+    let on = env.is_some() || freehold_plugins_allowed();
+    anicraft_engine::freehold::set_plugins_on(on);
+    if !on {
+        if app.shot.is_none() {
+            app.s.plugins.set_folder(platform::plugins_dir());
+        }
+        return;
+    }
     let folder = env.or_else(|| if app.shot.is_some() { None } else { platform::plugins_dir() });
     let Some(folder) = folder else { return };
     match app.s.execute("plugin.reload", &json!({"folder": folder.display().to_string()})) {
@@ -321,6 +329,17 @@ fn manager(app: &mut App, ctx: &egui::Context) {
             ui.separator();
         }
         ui.add_space(4.0);
+        freehold_quarantine_list(app, ui, &mut action);
+        let mut allowed = freehold_plugins_allowed();
+        if ui.checkbox(&mut allowed, tr!("Allow plug-ins to run (they run code; off until you turn this on)")).changed() {
+            set_freehold_plugins_allowed(allowed);
+            anicraft_engine::freehold::set_plugins_on(allowed);
+            if allowed {
+                action = Some(("turn_on", String::new()));
+            } else {
+                app.status_err(tr!("Plug-ins are off: none of them runs until you turn them on again"));
+            }
+        }
         let folder = app.s.plugins.folder().map(|f| f.to_path_buf());
         form_row(ui, 96.0, tr!("Folder"), |ui| {
             ui.label(text(Type::Path, folder.as_ref().map_or_else(|| tr!("none").to_string(), |f| f.display().to_string())));
@@ -330,7 +349,7 @@ fn manager(app: &mut App, ctx: &egui::Context) {
             if ui.button(tr!("Install Plug-in…")).clicked() {
                 action = Some(("plugin.install", String::new()));
             }
-            if ui.add_enabled(folder.is_some(), egui::Button::new(tr!("Reload"))).clicked() {
+            if ui.add_enabled(folder.is_some() && freehold_plugins_allowed(), egui::Button::new(tr!("Reload"))).clicked() {
                 action = Some(("plugin.reload", String::new()));
             }
             if let Some(f) = &folder
@@ -339,14 +358,17 @@ fn manager(app: &mut App, ctx: &egui::Context) {
                 action = Some(("show", f.display().to_string()));
             }
         });
-        ui.label(text(Type::Caption, tr!("Plug-ins run sandboxed: they can change the open document through AniCraft's commands, never your files.")));
+        ui.label(text(Type::Caption, tr!("Plug-ins run sandboxed: they can change the open document through Freehold Ani's commands, never your files.")));
     });
     a11y::name_title_bar(&shown, title);
     app.show_plugins = open;
     match action {
         Some(("plugin.run", id)) => run_or_ask(app, &id),
         Some(("plugin.remove", id)) => app.request("plugin.remove", json!({"id": id})),
+        Some(("freehold.approve", name)) => freehold_approve(app, &name),
+        Some(("freehold.discard", name)) => freehold_discard(app, &name),
         Some(("plugin.install", _)) => app.invoke("plugin.install"),
+        Some(("turn_on", _)) => load_at_start(app),
         Some(("plugin.reload", _)) => app.invoke("plugin.reload"),
         Some(("show", f)) => match crate::app::open_in_system(std::path::Path::new(&f)) {
             Ok(()) => app.status_ok(tr!("Opened the plug-ins folder")),
@@ -396,5 +418,73 @@ pub fn status(app: &mut App, id: &str, v: &Value) {
             }
         }
         _ => {}
+    }
+}
+
+/// Freehold (FH-21): whether a person turned plug-ins on in the Plug-ins window. Plug-ins run code, so
+/// Freehold Ani starts with them off; only the word `on` in this file, which only that window writes,
+/// turns them on.
+pub fn freehold_plugins_allowed() -> bool {
+    freehold_choice_file().and_then(|p| std::fs::read_to_string(p).ok()).is_some_and(|t| t.trim() == "on")
+}
+
+fn freehold_choice_file() -> Option<std::path::PathBuf> {
+    platform::config_dir().map(|d| d.join("plug-ins-allowed.txt"))
+}
+
+fn set_freehold_plugins_allowed(on: bool) {
+    if let Some(p) = freehold_choice_file() {
+        if let Some(d) = p.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        let _ = std::fs::write(p, if on { "on" } else { "off" });
+    }
+}
+
+/// Freehold (release audit A6): plug-ins an agent installed (over MCP or `serve`) wait in quarantine
+/// and never run until the person approves them here, even with plug-ins allowed.
+fn freehold_quarantine_list(app: &App, ui: &mut egui::Ui, action: &mut Option<(&'static str, String)>) {
+    let Some(folder) = app.s.plugins.folder() else { return };
+    let waiting = anicraft_engine::freehold::quarantined(folder);
+    if waiting.is_empty() {
+        return;
+    }
+    ui.label(text(Type::Body, tr!("Waiting for your approval")).strong());
+    ui.label(text(Type::Caption, tr!("An agent installed these. They don't run, even with plug-ins allowed, until you approve them.")));
+    for w in &waiting {
+        ui.horizontal(|ui| {
+            ui.label(text(Type::Body, w.name.clone()));
+            // i18n-exempt: a size (data)
+            ui.label(text(Type::Data, format!("{} KB", w.bytes.div_ceil(1024))));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.button(tr!("Delete")).clicked() {
+                    *action = Some(("freehold.discard", w.name.clone()));
+                }
+                if ui.button(tr!("Approve")).on_hover_text(tr!("Moves it into the plug-ins folder, replacing a plug-in file of the same name")).clicked() {
+                    *action = Some(("freehold.approve", w.name.clone()));
+                }
+            });
+        });
+    }
+    ui.separator();
+}
+
+fn freehold_approve(app: &mut App, name: &str) {
+    let Some(folder) = app.s.plugins.folder().map(std::path::Path::to_path_buf) else { return };
+    match anicraft_engine::freehold::approve(&folder, name) {
+        Ok(_) if anicraft_engine::freehold::plugins_on() => {
+            load_at_start(app);
+            app.status_ok(tr!("Approved {name}", name = name));
+        }
+        Ok(_) => app.status_ok(tr!("Approved {name}: it runs once you allow plug-ins to run", name = name)),
+        Err(e) => app.status_err(tr!("Plug-ins: {error}", error = e)),
+    }
+}
+
+fn freehold_discard(app: &mut App, name: &str) {
+    let Some(folder) = app.s.plugins.folder().map(std::path::Path::to_path_buf) else { return };
+    match anicraft_engine::freehold::discard(&folder, name) {
+        Ok(()) => app.status_ok(tr!("Deleted {name}", name = name)),
+        Err(e) => app.status_err(tr!("Plug-ins: {error}", error = e)),
     }
 }

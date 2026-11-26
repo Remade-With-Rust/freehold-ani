@@ -333,12 +333,12 @@ mod tests {
         // someone edited by hand is cleaned up.
         let p = Prefs::from_json(r#"{"ui_scale": 1.25}"#);
         assert!(p.recent.is_empty() && p.start_screen);
-        let p = Prefs::from_json(r#"{"recent": [{"path": "a.anicraft"}, {"path": "a.anicraft"}, {"path": ""}, 7], "start_screen": false}"#);
+        let p = Prefs::from_json(r#"{"recent": [{"path": "a.free-ani"}, {"path": "a.free-ani"}, {"path": ""}, 7], "start_screen": false}"#);
         let paths: Vec<_> = p.recent.entries().iter().map(|e| e.path.display().to_string()).collect();
-        assert_eq!(paths, ["a.anicraft"], "bad entries are skipped, the rest kept");
+        assert_eq!(paths, ["a.free-ani"], "bad entries are skipped, the rest kept");
         assert!(!p.start_screen, "and the other preferences with them");
-        let p = Prefs::from_json(r#"{"recent": [{"path": "b.anicraft"}, {"path": "a.anicraft", "pinned": true}, {"path": "b.anicraft"}]}"#);
+        let p = Prefs::from_json(r#"{"recent": [{"path": "b.free-ani"}, {"path": "a.free-ani", "pinned": true}, {"path": "b.free-ani"}]}"#);
         let paths: Vec<_> = p.recent.entries().iter().map(|e| (e.path.display().to_string(), e.pinned)).collect();
-        assert_eq!(paths, [("a.anicraft".to_string(), true), ("b.anicraft".to_string(), false)]);
+        assert_eq!(paths, [("a.free-ani".to_string(), true), ("b.free-ani".to_string(), false)]);
     }
 }

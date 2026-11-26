@@ -6,7 +6,20 @@ use anicraft_geom::Path;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-pub const FORMAT_NAME: &str = "anicraft";
+pub const FORMAT_NAME: &str = "freehold-ani";
+/// The format name the old app wrote. Still read, never written.
+pub const OLD_FORMAT_NAME: &str = "anicraft";
+/// The extension Freehold Ani saves documents under, and the old app's (still opened).
+pub const EXTENSION: &str = "free-ani";
+pub const OLD_EXTENSION: &str = "anicraft";
+
+/// Where Save writes a document opened from `path` (Freehold): the same name under the new extension when
+/// `path` has the old app's and that name is free, else `path` itself. The old file is left as it was.
+pub fn save_path_for(path: &std::path::Path) -> std::path::PathBuf {
+    let old = path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case(OLD_EXTENSION)) && crate::freehold::reads_old("extension:anicraft");
+    let new = path.with_extension(EXTENSION);
+    if old && !crate::vfs::is_file(&new) { new } else { path.to_path_buf() }
+}
 /// v1: inline tagged paths. v2: SVG path strings, shared paths stored once in `paths`.
 /// v3: `scenes` (a list of named timelines) instead of one `timeline`; v1/v2 files load as one
 /// scene.
@@ -72,7 +85,7 @@ impl<'de> Deserialize<'de> for EnvelopeIn {
 
 pub fn to_json(doc: &Document) -> Result<String, EngineError> {
     let paths = path_table::build_table(doc);
-    let env = EnvelopeOut { format: FORMAT_NAME, version: FORMAT_VERSION, generator: format!("AniCraft {}", env!("CARGO_PKG_VERSION")), paths: &paths, document: doc };
+    let env = EnvelopeOut { format: FORMAT_NAME, version: FORMAT_VERSION, generator: format!("Freehold Ani {}", env!("CARGO_PKG_VERSION")), paths: &paths, document: doc };
     let compact = path_table::write_with_paths(&paths, || serde_json::to_string(&env)).map_err(|e| EngineError::Format(e.to_string()))?;
     if compact.len() < PRETTY_LIMIT {
         return path_table::write_with_paths(&paths, || serde_json::to_string_pretty(&env)).map_err(|e| EngineError::Format(e.to_string()));
@@ -82,11 +95,11 @@ pub fn to_json(doc: &Document) -> Result<String, EngineError> {
 
 pub fn from_json(text: &str) -> Result<Document, EngineError> {
     let env: EnvelopeIn = serde_json::from_str(text).map_err(|e| EngineError::Format(format!("not a valid .anicraft file: {e}")))?;
-    if env.format != FORMAT_NAME {
+    if env.format != FORMAT_NAME && !(env.format == OLD_FORMAT_NAME && crate::freehold::reads_old(OLD_FORMAT_NAME)) {
         return Err(EngineError::Format(format!("unexpected format '{}'", env.format)));
     }
     if env.version > FORMAT_VERSION {
-        return Err(EngineError::Format(format!("file version {} is newer than this AniCraft (supports {FORMAT_VERSION})", env.version)));
+        return Err(EngineError::Format(format!("file version {} is newer than this Freehold Ani (supports {FORMAT_VERSION})", env.version)));
     }
     let mut doc = env.document.ok_or_else(|| EngineError::Format("the file has no document".into()))?;
     doc.sanitize();

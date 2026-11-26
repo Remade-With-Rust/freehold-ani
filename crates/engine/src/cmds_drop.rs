@@ -57,7 +57,8 @@ pub fn kind_of(path: &Path) -> DropKind {
     }
     let ext = path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
     match ext.as_deref() {
-        Some("anicraft") => DropKind::Document,
+        Some("free-ani") => DropKind::Document,
+        Some("anicraft") if crate::freehold::reads_old("extension:anicraft") => DropKind::Document,
         Some("svg") => DropKind::Drawing,
         Some("png" | "jpg" | "jpeg") => DropKind::Image,
         _ if crate::cmds_sound::is_sound(path) => DropKind::Sound,
@@ -66,7 +67,7 @@ pub fn kind_of(path: &Path) -> DropKind {
 }
 
 /// The message for a file AniCraft can't take.
-pub const UNSUPPORTED: &str = "AniCraft opens .anicraft, .fla and .xfl documents, and imports SVG drawings, PNG and JPEG images, and WAV, Ogg and MP3 sounds";
+pub const UNSUPPORTED: &str = "Freehold Ani opens .free-ani, .fla and .xfl documents, and imports SVG drawings, PNG and JPEG images, and WAV, Ogg and MP3 sounds";
 
 /// What dropping a file of `kind` on `target` does.
 pub fn route(kind: DropKind, target: DropTarget) -> DropAction {

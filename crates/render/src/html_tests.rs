@@ -167,7 +167,7 @@ impl Js {
         ctx.eval(Source::from_bytes(PLAYER_JS)).unwrap_or_else(|e| panic!("player.js: {e}"));
         ctx.eval(Source::from_bytes(HOST_JS)).unwrap();
         let polys: Vec<Value> = m.paths.iter().map(|p| Value::Array(p.flatten(&Affine::IDENTITY, 0.05).into_iter().map(|l| json!({"c": l.closed, "p": l.points.iter().map(|q| json!([q.x, q.y])).collect::<Vec<_>>()})).collect())).collect();
-        let setup = format!("var POLYS = {}; var P = new AniCraft.Player({}, host);", Value::Array(polys), m.json);
+        let setup = format!("var POLYS = {}; var P = new FreeholdAni.Player({}, host);", Value::Array(polys), m.json);
         ctx.eval(Source::from_bytes(&setup)).unwrap_or_else(|e| panic!("setup: {e}"));
         Js { ctx }
     }
@@ -426,7 +426,7 @@ fn the_page_holds_the_movie_and_the_player_and_nothing_can_close_its_scripts() {
     }
     // Exactly the three scripts' closing tags, and the data reads back as the movie.
     assert_eq!(e.html.matches("</script>").count(), 2);
-    let start = e.html.find("id=\"anicraft-movie\">").unwrap() + "id=\"anicraft-movie\">".len();
+    let start = e.html.find("id=\"freehold-ani-movie\">").unwrap() + "id=\"freehold-ani-movie\">".len();
     let end = start + e.html[start..].find("</script>").unwrap();
     let back: Value = serde_json::from_str(&e.html[start..end]).unwrap();
     assert_eq!(back, movie(&doc, &HtmlOptions::default()).json);
@@ -868,7 +868,7 @@ fn the_js_player_draws_random_numbers_like_the_rust_player() {
         let m = movie(&d, &HtmlOptions::default());
         let rust = anicraft_doc::player::start_seeded(&d, seed, &mut NoScripts).output;
         let mut js = Js::new(&m);
-        js.eval(&format!("(P = new AniCraft.Player({}, host, {seed}), 0)", m.json));
+        js.eval(&format!("(P = new FreeholdAni.Player({}, host, {seed}), 0)", m.json));
         assert_eq!(js.eval("P.start().output"), json!(rust), "seed {seed}");
     }
 }

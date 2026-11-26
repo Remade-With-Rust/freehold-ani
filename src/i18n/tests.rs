@@ -69,7 +69,7 @@ fn exempt(l: &Literal, lines: &[&str]) -> bool {
     if after.starts_with("=>") || after.starts_with('|') || after.starts_with("if ") {
         return true;
     }
-    NOT_UI.iter().any(|m| l.line_before.contains(m)) || l.value == "AniCraft"
+    NOT_UI.iter().any(|m| l.line_before.contains(m)) || l.value == "Freehold Ani"
 }
 
 #[test]
@@ -180,7 +180,7 @@ fn row(k: &Key) -> (String, String) {
 }
 
 const HEADER: &str = "\
-# <Language> (<locale>) interface catalog for AniCraft.
+# <Language> (<locale>) interface catalog for Freehold Ani.
 # Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
 #   context  usually empty. `@plural`, `@id` and `@msg` mean something to the apps; any other
 #            word is a label that tells apart two meanings of the same English.
@@ -232,7 +232,7 @@ fn extract() {
     if let Some(locales) = &checkout {
         let mut codes: Vec<String> = std::fs::read_dir(locales).map(|r| r.flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
         codes.sort();
-        println!("locale     translated        stale  (of {} AniCraft strings; READY = offered once it has anicraft.tsv)", keys.len());
+        println!("locale     translated        stale  (of {} Freehold Ani strings; READY = offered once it has anicraft.tsv)", keys.len());
         for code in &codes {
             let (cat, own) = disk_catalog(locales, code);
             let n = keys.iter().filter(|k| translated(&cat, k)).count();
@@ -364,7 +364,7 @@ fn the_interface_language_changes_lookups_on_this_thread() {
     // Built without catalogs (tests don't set CRAFT_I18N_DIR): English and the pseudo-locale.
     assert_eq!(set_language("xx"), "en");
     assert_eq!(tr!("Save"), "Save");
-    assert_eq!(tr!("Saved {path}", path = "a.anicraft"), "Saved a.anicraft");
+    assert_eq!(tr!("Saved {path}", path = "a.free-ani"), "Saved a.free-ani");
     assert_eq!(trn!("{n} frame", "{n} frames", 1), "1 frame");
     assert_eq!(trn!("{n} frame", "{n} frames", 3usize), "3 frames");
     assert_eq!(trc!("menu", "Open"), "Open");
@@ -376,7 +376,7 @@ fn the_interface_language_changes_lookups_on_this_thread() {
     assert_eq!(set_language(PSEUDO), "pseudo");
     assert_eq!(tr!("Save"), "[Šàvé ~~]");
     assert!(std::ptr::eq(tr!("Save"), tr!("Save")), "made once, then cached");
-    assert_eq!(tr!("Saved {path}", path = "a.anicraft"), "[Šàvéď a.anicraft ~~]", "values are filled after the lookup, untouched");
+    assert_eq!(tr!("Saved {path}", path = "a.free-ani"), "[Šàvéď a.free-ani ~~]", "values are filled after the lookup, untouched");
     assert_eq!(trn!("{n} frame", "{n} frames", 2), "[2 fŕàméš ~~]");
     assert_eq!(t_dyn("Undo"), "[Üñďö ~~]");
     assert_eq!(t_cmd("edit.undo", "Undo"), "[Üñďö ~~]");
@@ -603,7 +603,7 @@ fn status_lines_for_every_result_are_translated() {
     use serde_json::json;
     let (mut app, _ctx) = pseudo_app(|_, _| {});
     let full = json!({
-        "saved": "walk.anicraft", "written": "walk.png", "seconds": 1.5, "frames": 3, "columns": 2, "rows": 2, "map": "walk.json",
+        "saved": "walk.free-ani", "written": "walk.png", "seconds": 1.5, "frames": 3, "columns": 2, "rows": 2, "map": "walk.json",
         "kb": 12, "layers": 2, "masks": 1, "elements": 3, "report": "Imported walk.fla.", "copied": 2, "cut": 2, "pasted": 2,
         "removed": 2, "cleared": 2, "original_newer": true, "sounds": 1, "name": "beat", "sound": 1, "log": ["Did it."],
         "installed": [{"name": "Tint", "version": "1.0"}], "failed": ["bad.wasm: not a plug-in"], "replaced": "Tint 0.9",

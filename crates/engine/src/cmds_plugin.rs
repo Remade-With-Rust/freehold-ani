@@ -199,6 +199,9 @@ fn plugin_err(e: anicraft_plugins::Error) -> EngineError {
 
 fn install(s: &mut Session, p: &Value) -> Result<Value> {
     let path = PathBuf::from(str_req(p, "path")?);
+    if crate::freehold::loading_allowed().is_err() {
+        return crate::freehold::install_without_loading(s, p);
+    }
     let inst = s.plugins.install_file(&path).map_err(plugin_err)?;
     Ok(json!({
         "installed": describe(s, &inst.plugin),
@@ -214,6 +217,9 @@ fn list(s: &mut Session, _: &Value) -> Result<Value> {
 
 fn run(s: &mut Session, p: &Value) -> Result<Value> {
     let id = str_req(p, "id")?;
+    if !crate::freehold::plugins_on() {
+        return Err(EngineError::State(crate::freehold::OFF.into()));
+    }
     let plugin = s.plugins.get(id).ok_or_else(|| EngineError::State(format!("no plug-in “{id}” is installed (see plugin.list)")))?;
     let m = plugin.manifest();
     if m.kind == anicraft_plugins::Kind::FrameScript {
@@ -236,6 +242,7 @@ fn remove(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 fn reload(s: &mut Session, p: &Value) -> Result<Value> {
+    crate::freehold::loading_allowed()?;
     if let Some(f) = opt_str(p, "folder")? {
         if f.trim().is_empty() {
             return Err(EngineError::Param("'folder' is empty".into()));

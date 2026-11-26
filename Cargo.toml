@@ -11,7 +11,7 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 # An application, not a library: not published to crates.io.
 publish = false
-repository = "https://github.com/storytold/AniCraft"
+repository = "https://mata.network/help"
 rust-version = "1.90"
 
 [workspace.dependencies]
@@ -79,13 +79,13 @@ todo = "warn"
 
 [package]
 name = "anicraft"
-description = "AniCraft desktop app: egui shell over the AniCraft engine"
+description = "Freehold Ani desktop app: egui shell over the Freehold Ani engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 repository.workspace = true
-default-run = "anicraft"
+default-run = "freehold-ani"
 
 [features]
 # Plays sound during stage playback. Off: playback is silent (for builders without ALSA headers).
@@ -98,7 +98,7 @@ sound-output = ["dep:cpal"]
 gpu-stage = ["dep:anicraft-gpu"]
 
 [[bin]]
-name = "anicraft"
+name = "freehold-ani"
 path = "src/main.rs"
 
 [dependencies]
@@ -188,3 +188,6 @@ opt-level = 3
 [patch.crates-io]
 # Remade With Rust: serde_json fork with byte-identical output, for the whole dependency graph.
 serde_json = { git = "https://github.com/Remade-With-Rust/rusty_json_turbo", rev = "fedea2aa8025f4d7fd4eb02ea6041fbbee4d4d34" }
+
+[patch."https://github.com/storytold/craft-libs"]
+craft-update = { path = "../craft-libs-b72cb4d/crates/update" }

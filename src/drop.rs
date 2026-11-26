@@ -69,7 +69,7 @@ pub struct Plan {
 /// Why a file can't go there, in the interface language.
 fn refusal(kind: DropKind, to: DropTarget, start: bool) -> String {
     match kind {
-        DropKind::Unsupported => tr!("AniCraft opens .anicraft, .fla and .xfl documents, and imports SVG drawings, PNG and JPEG images, and WAV, Ogg and MP3 sounds").into(),
+        DropKind::Unsupported => tr!("Freehold Ani opens .free-ani, .fla and .xfl documents, and imports SVG drawings, PNG and JPEG images, and WAV, Ogg and MP3 sounds").into(),
         _ if start => tr!("Open or create a document first, then drop drawings, images and sounds on its stage").into(),
         DropKind::Drawing if to == DropTarget::Library => tr!("SVG drawings import to the stage: drop it there").into(),
         _ => tr!("Drop drawings, images and sounds on the stage to place them, or on the Library to add them").into(),
@@ -83,7 +83,7 @@ pub fn plan(files: &[PathBuf], spot: Spot) -> Plan {
     if let Some(doc) = files.iter().find(|f| kind_of(f) == DropKind::Document) {
         out.open = Some(doc.clone());
         for f in files.iter().filter(|f| *f != doc) {
-            out.left_out.push((f.clone(), tr!("AniCraft opens one document at a time; drop the others on their own").into()));
+            out.left_out.push((f.clone(), tr!("Freehold Ani opens one document at a time; drop the others on their own").into()));
         }
         return out;
     }
@@ -459,8 +459,8 @@ mod tests {
     fn drops_are_routed_by_type_and_target() {
         // A document opens wherever it lands, and only one at a time.
         for spot in [Spot::Stage(1.0, 2.0), Spot::Library(None), Spot::Window, Spot::Start, Spot::Unknown] {
-            let plan = plan(&[p("walk.anicraft"), p("photo.png"), p("old.fla")], spot);
-            assert_eq!(plan.open, Some(p("walk.anicraft")), "{spot:?}");
+            let plan = plan(&[p("walk.free-ani"), p("photo.png"), p("old.fla")], spot);
+            assert_eq!(plan.open, Some(p("walk.free-ani")), "{spot:?}");
             assert!(plan.import.is_empty());
             assert_eq!(plan.left_out.len(), 2);
         }
@@ -468,7 +468,7 @@ mod tests {
         // On the stage: everything AniCraft reads, the rest left out with a reason.
         let on_stage = plan_at(Spot::Stage(10.0, 20.0));
         assert_eq!((on_stage.to, on_stage.import.len(), on_stage.left_out.len()), (Some(DropTarget::Stage), 3, 1));
-        assert!(on_stage.left_out[0].1.contains("SVG"), "says what AniCraft reads");
+        assert!(on_stage.left_out[0].1.contains("SVG"), "says what Freehold Ani reads");
         // On the Library: images and sounds; a drawing is pointed to the stage.
         let in_library = plan_at(Spot::Library(Some(FolderId(7))));
         assert_eq!((in_library.to, in_library.import.len(), in_library.left_out.len()), (Some(DropTarget::Library), 2, 2));
@@ -532,7 +532,7 @@ mod tests {
         assert!(app.s.doc == before);
         assert!(app.status.as_ref().is_some_and(|s| s.error && s.text.contains("notes.txt")));
         // A document over unsaved work asks first.
-        run(&mut app, &[dir.join("other.anicraft")], Spot::Stage(0.0, 0.0));
+        run(&mut app, &[dir.join("other.free-ani")], Spot::Stage(0.0, 0.0));
         assert!(app.confirm.is_some());
     }
 }

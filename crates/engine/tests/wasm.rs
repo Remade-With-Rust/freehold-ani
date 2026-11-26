@@ -25,12 +25,12 @@ fn names() -> Vec<String> {
 fn saves_opens_and_exports_through_memory() {
     assert!(vfs::in_memory(), "the browser has no disk: files live in memory");
     let mut s = Session::new(anicraft_engine::doc::sample::demo());
-    s.execute("file.save", &json!({"path": "walk.anicraft"})).unwrap();
+    s.execute("file.save", &json!({"path": "walk.free-ani"})).unwrap();
     let saved = vfs::take_written();
     assert_eq!(saved.len(), 1);
-    vfs::put(Path::new("walk.anicraft"), saved[0].1.clone()).unwrap();
+    vfs::put(Path::new("walk.free-ani"), saved[0].1.clone()).unwrap();
     let mut t = Session::default();
-    t.execute("file.open", &json!({"path": "walk.anicraft"})).unwrap();
+    t.execute("file.open", &json!({"path": "walk.free-ani"})).unwrap();
     assert_eq!(t.frame_count(), s.frame_count());
     // Parallel renders (rayon on the one thread), timing (web clock), encoders.
     s.execute("file.export_png", &json!({"path": "f.png"})).unwrap();

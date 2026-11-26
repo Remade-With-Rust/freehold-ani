@@ -326,6 +326,7 @@ pub fn confirmation(s: &Session, id: &str, p: &Value) -> Option<Confirmation> {
         }
         "plugin.install" => {
             let path = Path::new(p.get("path").and_then(Value::as_str)?);
+            crate::freehold::loading_allowed().ok()?;
             let (m, dest) = s.plugins.install_overwrites(path)?;
             let old = s.plugins.get(&m.id).map(|o| o.manifest().version.clone()).filter(|v| !v.is_empty());
             Some(Confirmation {

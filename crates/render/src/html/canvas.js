@@ -1,4 +1,4 @@
-// AniCraft HTML canvas player: the page (ADR 0028). SPDX-License-Identifier: MIT OR Apache-2.0
+// Freehold Ani HTML canvas player: the page (ADR 0028). SPDX-License-Identifier: MIT OR Apache-2.0
 //
 // Draws what player.js evaluates on a <canvas> 2D context, steps the movie at its frame rate,
 // sends the pointer to its buttons and plays its sounds with Web Audio. Drawing follows the
@@ -7,8 +7,8 @@
 // drawn on its own layer first, and masks as the union of their fills.
 (function () {
   "use strict";
-  const data = document.getElementById("anicraft-movie");
-  const canvas = document.getElementById("anicraft-stage");
+  const data = document.getElementById("freehold-ani-movie");
+  const canvas = document.getElementById("freehold-ani-stage");
   if (!data || !canvas || !canvas.getContext) return;
   const movie = JSON.parse(data.textContent);
   const W = movie.stage.w, H = movie.stage.h, fit = movie.fit !== false;
@@ -43,7 +43,7 @@
   // Each page load gets its own Math.random() sequence (a movie's, not for security); the
   // player itself is deterministic.
   const seed = Date.now() % 4294967296;
-  const player = new AniCraft.Player(movie, host, seed);
+  const player = new FreeholdAni.Player(movie, host, seed);
 
   function stagePath(path, m) {
     const out = new Path2D();
@@ -104,10 +104,10 @@
   function paintStyle(g, f, fx) {
     const p = movie.paints[f];
     if (!p) return null;
-    if (p.s) return css(AniCraft.applyEffect(fx, p.s));
+    if (p.s) return css(FreeholdAni.applyEffect(fx, p.s));
     if (p.l || p.r) {
       const gr = p.l ? g.createLinearGradient(p.l[0], p.l[1], p.l[2], p.l[3]) : g.createRadialGradient(p.r[0], p.r[1], 0, p.r[0], p.r[1], p.r[2]);
-      for (const s of p.st) gr.addColorStop(s[0], css(AniCraft.applyEffect(fx, [s[1], s[2], s[3], s[4]])));
+      for (const s of p.st) gr.addColorStop(s[0], css(FreeholdAni.applyEffect(fx, [s[1], s[2], s[3], s[4]])));
       return gr;
     }
     if (p.b !== undefined) {
@@ -115,7 +115,7 @@
       if (!im || !im.complete || !im.naturalWidth) return "rgba(128,128,128,1)";
       // A colour effect beyond alpha draws the bitmap's pixels through it (ADR 0056), as the
       // renderer does: once per bitmap and effect while the effect stays the same.
-      const recolour = AniCraft.recolours(fx);
+      const recolour = FreeholdAni.recolours(fx);
       const key = recolour ? f + ":" + fx.join(",") : f;
       let pat = patterns.get(key);
       if (!pat) {
@@ -144,7 +144,7 @@
     }
     const d = px.data;
     for (let i = 0; i < d.length; i += 4) {
-      const o = AniCraft.applyEffect(fx, [d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, d[i + 3] / 255]);
+      const o = FreeholdAni.applyEffect(fx, [d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, d[i + 3] / 255]);
       d[i] = Math.round(o[0] * 255);
       d[i + 1] = Math.round(o[1] * 255);
       d[i + 2] = Math.round(o[2] * 255);
@@ -167,7 +167,7 @@
     player.evaluate({
       item: function (it) {
         const path = paths[it.p];
-        if (!path || !AniCraft.finite(it.m)) return;
+        if (!path || !FreeholdAni.finite(it.m)) return;
         if (it.masks !== null) {
           // Mask artwork: its fill area only, opaque.
           const mk = masks.get(it.masks);
@@ -182,7 +182,7 @@
           const style = paintStyle(g, it.f, it.c);
           if (style) {
             const bitmap = movie.paints[it.f] && movie.paints[it.f].b !== undefined;
-            g.globalAlpha = bitmap && !AniCraft.recolours(it.c) ? Math.min(Math.max(it.c[3], 0), 1) : 1;
+            g.globalAlpha = bitmap && !FreeholdAni.recolours(it.c) ? Math.min(Math.max(it.c[3], 0), 1) : 1;
             set(g, it.m);
             g.fillStyle = style;
             // A bitmap without Allow Smoothing keeps hard pixel edges (ADR 0050).
@@ -194,7 +194,7 @@
           }
         }
         if (it.s) {
-          const scale = AniCraft.meanScale(it.m);
+          const scale = FreeholdAni.meanScale(it.m);
           const w = it.s[4] * scale * k;
           if (w > 0 && Number.isFinite(w)) {
             g.setTransform(k, 0, 0, k, 0, 0);
@@ -209,7 +209,7 @@
               g.setLineDash(st.d.map((x) => x * scale));
               g.lineDashOffset = (st.o || 0) * scale;
             }
-            g.strokeStyle = css(AniCraft.applyEffect(it.c, it.s));
+            g.strokeStyle = css(FreeholdAni.applyEffect(it.c, it.s));
             g.stroke(stagePath(path, it.m));
             if (dashed) {
               g.setLineDash([]);
@@ -281,7 +281,7 @@
         const bin = atob(s.data);
         const bytes = new Uint8Array(bin.length);
         for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
-        audio.decodeAudioData(bytes.buffer).then((b) => (buffers[i] = b), () => console.warn("AniCraft: this browser can't play the sound “" + s.name + "”"));
+        audio.decodeAudioData(bytes.buffer).then((b) => (buffers[i] = b), () => console.warn("Freehold Ani: this browser can't play the sound “" + s.name + "”"));
       });
     }
     if (audio.state === "suspended") audio.resume();
@@ -394,5 +394,5 @@
     report(player.start());
     resize();
     requestAnimationFrame(tick);
-  }).catch((e) => console.error("AniCraft: the movie couldn't start", e));
+  }).catch((e) => console.error("Freehold Ani: the movie couldn't start", e));
 })();

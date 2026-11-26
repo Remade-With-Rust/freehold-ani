@@ -36,7 +36,7 @@ fn drops_route_by_file_type_and_target() {
     use DropAction::*;
     use DropTarget::*;
     let k = |p: &str| kind_of(Path::new(p));
-    assert_eq!(k("a.anicraft"), DropKind::Document);
+    assert_eq!(k("a.free-ani"), DropKind::Document);
     assert_eq!(k("A.FLA"), DropKind::Document);
     assert_eq!(k("b.xfl"), DropKind::Document);
     assert_eq!(k("c.svg"), DropKind::Drawing);
@@ -133,7 +133,7 @@ fn drawings_with_layers_keep_them_and_bad_drops_change_nothing() {
     run(&mut s, "file.drop", json!({"path": masked.display().to_string(), "to": "stage", "x": 10, "y": 10}));
     assert!(s.timeline().layers.len() > layers + 1, "a masked drawing brings its folder and mask layer");
     let before = s.doc.clone();
-    let doc = dir.join("x.anicraft");
+    let doc = dir.join("x.free-ani");
     for p in [
         json!({"path": doc.display().to_string(), "to": "stage"}),
         json!({"path": dir.join("y.psd").display().to_string(), "to": "stage"}),
@@ -164,15 +164,15 @@ fn drawings_with_layers_keep_them_and_bad_drops_change_nothing() {
 #[test]
 fn opening_and_saving_keep_the_recent_list_and_open_recent_reopens() {
     let dir = temp_dir("recent");
-    let a = dir.join("a.anicraft");
-    let b = dir.join("b.anicraft");
+    let a = dir.join("a.free-ani");
+    let b = dir.join("b.free-ani");
     let mut s = Session::new(anicraft_doc::sample::demo());
     run(&mut s, "file.save_as", json!({"path": a.display().to_string()}));
     run(&mut s, "file.new", json!({"width": 1280, "height": 720}));
     run(&mut s, "file.save_as", json!({"path": b.display().to_string()}));
     let list = run(&mut s, "file.recent_list", json!({}));
     let names: Vec<&str> = list["files"].as_array().unwrap().iter().filter_map(|f| f["name"].as_str()).collect();
-    assert_eq!(names, ["b.anicraft", "a.anicraft"], "most recent first; New doesn't clear it");
+    assert_eq!(names, ["b.free-ani", "a.free-ani"], "most recent first; New doesn't clear it");
     // Open Recent by index opens it, and moves it to the top.
     run(&mut s, "file.open_recent", json!({"index": 1}));
     assert_eq!(s.path.as_deref(), Some(a.as_path()));
@@ -187,7 +187,7 @@ fn opening_and_saving_keep_the_recent_list_and_open_recent_reopens() {
     // A file that is gone stays listed, marked missing, and says so when opened.
     std::fs::remove_file(&a).unwrap();
     let list = run(&mut s, "file.recent_list", json!({}));
-    let gone = list["files"].as_array().unwrap().iter().find(|f| f["name"] == "a.anicraft").unwrap();
+    let gone = list["files"].as_array().unwrap().iter().find(|f| f["name"] == "a.free-ani").unwrap();
     assert_eq!(gone["missing"], true);
     let e = s.execute("file.open_recent", &json!({"path": a.display().to_string()})).unwrap_err();
     assert!(e.to_string().contains("no longer there"), "{e}");
