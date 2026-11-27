@@ -33,7 +33,7 @@ rusty-opus = "1.2.0"
 rusty_aac = "2.3.0"
 rff-core = "0.9.4"
 rff-format = "0.9.4"
-rff-format-mp4 = "0.9.1"
+rff-format-mp4 = "0.9.4"
 rff-format-mkv = "0.9.4"
 
 [dev-dependencies]
