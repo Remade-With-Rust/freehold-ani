@@ -17,7 +17,7 @@ rusty_mp3 = "1.1.0"
 rff-core = "0.9.4"
 rff-codec = "0.9.4"
 rff-codec-vorbis = "0.9.1"
-rff-format = "0.9.1"
+rff-format = "0.9.4"
 rff-format-ogg = "0.9.1"
 
 [lints]
