@@ -15,7 +15,7 @@ repository.workspace = true
 # 2026-11-25; the Ogg and Vorbis sources are unchanged from 0.6.3, and rusty_vorbis 0.1.5 from 0.1.3).
 rusty_mp3 = "1.1.0"
 rff-core = "0.9.1"
-rff-codec = "0.9.1"
+rff-codec = "0.9.4"
 rff-codec-vorbis = "0.9.1"
 rff-format = "0.9.1"
 rff-format-ogg = "0.9.1"
