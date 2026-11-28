@@ -1,6 +1,6 @@
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 [![release](https://img.shields.io/github/v/tag/Remade-With-Rust/freehold-ani)](https://github.com/Remade-With-Rust/freehold-ani/tags)
-[![pure Rust](https://img.shields.io/badge/pure-Rust-b7410e.svg)](#built-for-production)
+[![pure Rust](https://img.shields.io/badge/pure-Rust-b7410e.svg)](#release-status)
 [![remade with rust](https://img.shields.io/badge/remade--with--rust-portfolio-orange.svg)](https://github.com/remade-with-rust)
 
 ### In The Wild
@@ -8,11 +8,13 @@
 
 Freehold tools run locally and keep files on the user's machine: no account and no upload. Freehold Ani runs as a desktop app, and an agent can drive it over its CLI and its MCP server.
 
+MATA builds Freehold into its tooling. **Download:** Windows and Apple silicon Mac builds, with SHA-256 checksums, are on [mata.network/freehold/#ani](https://mata.network/freehold/#ani) and on this repo's [Releases](https://github.com/Remade-With-Rust/freehold-ani/releases) page.
+
 # Freehold Ani
 
 ## Logo and character animation, and sprites.
 
-Freehold Ani is a timeline animation tool for logos, characters and sprites. It is the Freehold build of AniCraft by the ArtCraft team, in pure Rust. It saves `.free-ani` and exports Lottie, SVG frames, animated GIF, video, sprite sheets, PNG sequences and HTML canvas.
+Freehold Ani is a timeline animation tool for logos, characters and sprites. It is written in pure Rust. It saves `.free-ani` and exports Lottie, SVG frames, animated GIF, video, sprite sheets, PNG sequences and HTML canvas.
 
 ## On Remade With Rust crates
 
@@ -24,13 +26,14 @@ Round -3 moved Ani's JPEG import, its sound and export crates. **The losses and 
 | `rff` 0.9.1, `rusty_vorbis` 0.1.5 | rff 0.6.3, rusty_vorbis 0.1.3 | 1,921 files through sound import; demo export to MP4, MOV and WebM | identical on all 120 that decode, the same 1,801 refused; video and Opus packets identical | faststart MP4 export now spools samples to a temp file instead of memory; a crash mid-export could leave one behind |
 | `rusty_aac` 2.3.0 | rusty_aac 2.1.1 | MP4 export against the WAV export of the same sound | 58.97 dB against the WAV (41.44 dB on 2.1.1); same timing and length | — |
 
-## Built for production
+## Release status
 
+- **Early preview:** expect rough edges and keep copies of important files. Release builds are not code-signed yet, so Windows SmartScreen and macOS Gatekeeper warn on first launch.
 - **Permissive licence:** MIT OR Apache-2.0.
 - **Pure Rust:** the app, its CLI and every house crate in the table are written in Rust.
 - **Signed releases:** every release is a signed `freehold-ani-*` tag. This one is `freehold-ani-v0.2.1-3`.
 - **Built and tested:** `build-freehold -Test` on the tag's commit: 1,109 passed, 0 failed, 7 ignored.
-- **Binary scan:** `scan-binary` found 0 upstream names or links in either program.
+- **Binary scan:** `scan-binary` found no third-party brand names or links in either program.
 - **Supply chain:** `cargo audit` on round -2: 0 vulnerabilities, 6 allowed warnings. `cargo deny` advisories, licences, sources and bans: ok.
 - **Gated before it moved:** before each crate move, the old build and the new one ran side by side on the same files. Anything the new crate lost is in the table above, with the fallback that was kept or the reason none was.
 
@@ -72,11 +75,11 @@ Official releases also set the optional `CRAFT_FONTS_DIR` build input to a craft
 **Remade With Rust** is an initiative by **[Mata Network](https://www.mata.network/)**
 to rebuild essential C and C++ tools in Rust — for the memory safety, the
 predictable performance, and the freedom of a permissive license. Each project
-is a reimplementation, not a fork: same wire protocols and file formats, new
-code you can actually depend on.
+keeps the wire protocols and file formats people already use, in Rust code
+you can depend on.
 
-We build the core to production grade and open-source it so the community can
-extend it. No copyleft. No surprises. Just the tools we rely on, made faster and
+We build the core in the open, test it against real files, and open-source it
+so the community can extend it. No copyleft. No surprises. Just the tools we rely on, made faster and
 safer.
 
 | Project | What it is |
@@ -91,9 +94,9 @@ safer.
 
 ## License
 
-MIT OR Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)).
+MIT OR Apache-2.0, at your option ([LICENSE-MIT](https://github.com/Remade-With-Rust/freehold-ani/blob/freehold-ani-v0.2.1-3/LICENSE-MIT), [LICENSE-APACHE](https://github.com/Remade-With-Rust/freehold-ani/blob/freehold-ani-v0.2.1-3/LICENSE-APACHE)).
 
-Freehold Ani is based on AniCraft by the ArtCraft team. The ArtCraft name and marks, which are trademarks of the ArtCraft Team, were removed from this build.
+Copyright notices for all code in this app, including code it builds on, are kept unchanged in the licence files and [NOTICE](https://github.com/Remade-With-Rust/freehold-ani/blob/freehold-ani-v0.2.1-3/NOTICE) on every release tag. Other projects' names and logos were removed from this build.
 
 Adobe, Adobe Animate and Flash are trademarks of Adobe Inc. Freehold Ani is an independent, clean-room project, not affiliated with, endorsed by or derived from Adobe; those names appear only to describe compatibility.
 
